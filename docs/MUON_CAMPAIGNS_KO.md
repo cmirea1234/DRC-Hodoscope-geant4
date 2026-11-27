@@ -1,10 +1,12 @@
-# original 뮤온 통계 확대
+# 이전 공기 월드의 original 뮤온 캠페인 재현
+
+현재 기본 시뮬레이션의 실행 방법은 [Run 16240 안내](RUN16240_SIMULATION_KO.md)에 있습니다.
 
 기준 배치의 original로 서로 다른 seed를 사용한 500트리거 × 10개의 잡을 실행해 총5,000트리거를 수집했습니다. 모두 정상 종료하고 결과 검증을 통과했습니다. [결과 요약](../reference/knu_muons_5000_summary.json).
 
 ## 새 환경에서 확대하는 순서
 
-1. [첫 실행 안내](INSTALL_KO.md)에 따라 5트리거 기준 집계까지 통과합니다.
+1. [설치 안내](INSTALL_KO.md)의 1~3절을 마치고 CMake를 구성한 뒤, `cmake --build build --target hodoscope-original`로 이전 실행 파일을 빌드합니다. `scripts/run.py original`에 시드 261026304와 `--target 5`를 주어 첫 실행을 검증합니다. 이전 공기 월드의 [기준 집계](../reference/original_small.json)를 사용합니다.
 2. 통과한 실행 파일과 Geant4 환경을 고정합니다. 실행 파일 해시와 입력 매크로, Python/라이브러리 버전을 기록합니다.
 3. 500트리거 한 잡을 실행합니다. `scripts/run.py original --target 500 --seed 새정수 --build-dir 검증빌드경로 --output 새출력경로`를 계산 노드에서 수행하고 `scripts/validate_root.py 출력경로`를 실행합니다.
 4. 검증되면 서로 겹치지 않는 seed와 출력 폴더로 잡을 나눕니다. 시작 시도마다 새 디렉터리를 만들어 실패/재시도 결과가 덮어써지지 않게 합니다.

@@ -1,4 +1,7 @@
-KNU 이전용: 경량화 전 원본 + 32각형 경량 모델
+이전 공기 월드 모델 재현 안내 (original, light32)
+
+현재 Run 16240 설치와 실행은 README.md 및 docs/INSTALL_KO.md를 따른다.
+아래 내용은 original·light32 이전 당시의 기록이다.
 
 포함 모델은 original과 light32 두 개뿐이다.
 현재 진행 중인 서버 계산을 옮기거나 중단하는 패키지가 아니다.
@@ -29,7 +32,7 @@ KNU의 실제 compiler, Geant4, 배치 시스템은 아직 확인하지 않았�
 
 빌드 (저장소 최상위에서, 사용 가능한 Geant4 환경을 먼저 설정한 뒤)
   cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-  cmake --build build -j2
+  cmake --build build --target hodoscope-original hodoscope-light32 -j2
   ctest --test-dir build --output-on-failure
 CTest는 패키지 해시/설정 무결성 검사이지 전체 물리 Gate 재검증이 아니다.
 이번 CMake는 Qt를 요구하지 않는다. 기존 main/physics는 그대로이며 batch macro로 실행한다.

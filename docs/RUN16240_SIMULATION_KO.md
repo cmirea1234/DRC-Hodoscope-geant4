@@ -4,18 +4,18 @@
 
 ## 전체 검출기
 
-[설치 안내](INSTALL_KO.md)에 따라 저장소 패치를 적용한 Geant4 11.4.1과 분석용 Python 환경(NumPy, uproot)을 준비한다. 아래 명령은 저장소 루트에서 실행한다. 생성 소스와 각 계산 결과는 새로운 디렉터리에 쓴다.
+[설치 안내](INSTALL_KO.md)에 따라 저장소 패치를 적용한 Geant4 11.4.1과 분석용 Python 환경(NumPy, uproot)을 준비한다. 아래 명령은 저장소 루트에서 실행한다. 최상위 CMake가 Run 16240 소스와 채널 맵을 빌드 디렉터리에 생성한다. 실행마다 새로운 출력 디렉터리를 지정한다.
 
 ```bash
+source build-env.sh
 source .venv/bin/activate
-python3 scripts/build_run16240_source.py --output build-run16240-src
-cmake -S build-run16240-src -B build-run16240 -DCMAKE_BUILD_TYPE=Release
-cmake --build build-run16240 -j2
-python3 scripts/run_run16240.py --binary build-run16240/hodoscope-run16240 \
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j2
+python3 scripts/run_run16240.py --binary build/hodoscope-run16240 \
   --source-model uniform_source_plane --source-half-mm 140 \
   --seed 261201109 --target 5 --output runs/run16240-smoke
 python3 scripts/validate_run16240_root.py runs/run16240-smoke \
-  --channel-map build-run16240-src/RUN16240_CHANNEL_MAP.json
+  --channel-map build/run16240-src/RUN16240_CHANNEL_MAP.json
 ```
 
 `run.log`에 `RUN16240_WORLD material=G4_Galactic rindex_2p70eV=1`이 출력된다. 이 값은 실행 중 실제 월드 볼륨에 할당된 재료에서 읽는다.
@@ -23,7 +23,7 @@ python3 scripts/validate_run16240_root.py runs/run16240-smoke \
 실험 보정 파일 없이 실행하면 전자 잡음은 0이고 소프트웨어 문턱은 80 ADC이다. 보유한 채널별 보정을 적용하려면 `run16240_channel_noise.csv`와 `run16240_thresholds.csv`가 들어 있는 디렉터리를 `--calibration-dir`로 지정한다. 예를 들어 기존 생산 잡 한 개의 선원 조건과 시드를 쓰는 명령은 다음과 같다.
 
 ```bash
-python3 scripts/run_run16240.py --binary build-run16240/hodoscope-run16240 \
+python3 scripts/run_run16240.py --binary build/hodoscope-run16240 \
   --source-model uniform_source_plane --source-half-mm 140 \
   --seed 261201109 --target 50 --calibration-dir /path/to/private/calibration \
   --output runs/run16240-calibrated

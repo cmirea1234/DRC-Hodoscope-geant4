@@ -7,18 +7,32 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import time
 from verify_bundle import verify, BASE
 
-parser=argparse.ArgumentParser()
-parser.add_argument('model',choices=['original','light32'])
-parser.add_argument('--seed',type=int,default=261026304)
+parser=argparse.ArgumentParser(description="Run the Galactic Run 16240 telescope by default. Select a named legacy model only to reproduce earlier runs.")
+parser.add_argument('model', nargs='?', default='run16240', choices=['run16240', 'original', 'light32'])
+parser.add_argument('--seed', type=int)
 parser.add_argument('--target',type=int,default=5)
 parser.add_argument('--build-dir',type=Path,default=BASE/'build')
 parser.add_argument('--output',type=Path,required=True)
 parser.add_argument('--prepare-only',action='store_true')
 parser.add_argument('--timeout-hours',type=float,default=12)
 args=parser.parse_args()
+if args.seed is None:
+    args.seed = 261201109 if args.model == 'run16240' else 261026304
+if args.model == 'run16240':
+    if args.prepare_only:
+        parser.error('--prepare-only requires an explicitly selected legacy model')
+    command = [
+        sys.executable, str(BASE / 'scripts/run_run16240.py'),
+        '--binary', str(args.build_dir / 'hodoscope-run16240'),
+        '--source-model', 'uniform_source_plane', '--source-half-mm', '140',
+        '--seed', str(args.seed), '--target', str(args.target),
+        '--timeout-hours', str(args.timeout_hours), '--output', str(args.output),
+    ]
+    raise SystemExit(subprocess.call(command))
 assert 0 < args.target <= 500 and 0 < args.seed < 2000000000, 'Use 1..500 triggers per job; scale with independent seed jobs'
 verify()
 out=args.output.resolve();build=args.build_dir.resolve()

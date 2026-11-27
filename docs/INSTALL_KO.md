@@ -1,13 +1,13 @@
-# 처음 설치하고 original을 실행하기
+# 처음 설치하고 Run 16240을 실행하기
 
 이 안내는 Linux x86_64 기준입니다. 검증 환경은 AlmaLinux 9, GCC 11.3.0, CMake 3.30.6, Python 3.9.25, **Geant4 11.4.1 + 프로젝트 패치 3종**입니다. 다른 환경은 첫 시험부터 다시 확인합니다.
 
-KNU 로그인 노드에서는 코드 받기·설정·환경 확인·제출만 합니다. 아래 Geant4/프로그램 **컴파일과 시뮬레이션은 계산 자원을 할당받은 노드에서** 실행합니다. 현재 작업 폴더에 이미 설치된 환경을 쓰는 경우에는 2절을 반복하지 말고 환경 파일을 준비한 뒤 3~4절로 갑니다.
+KNU 로그인 노드에서는 코드 받기·설정·환경 확인·제출만 합니다. 아래 Geant4/프로그램 **컴파일과 시뮬레이션은 계산 자원을 할당받은 노드에서** 실행합니다. 현재 작업 폴더에 이미 설치된 환경을 쓰는 경우에는 2절을 반복하지 말고 환경 파일을 준비한 뒤 3절을 거쳐 4절 또는 5절로 갑니다.
 
 ## 1. 코드와 Python 준비
 
 ```bash
-git clone --branch knu/initial-validation-20261028 https://github.com/cmirea1234/DRC-Hodoscope-geant4.git
+git clone https://github.com/cmirea1234/DRC-Hodoscope-geant4.git
 cd DRC-Hodoscope-geant4
 python3 scripts/verify_bundle.py
 python3 -m venv .venv
@@ -70,6 +70,10 @@ geant4-config --check-datasets
 # source /자신의/컴파일러/setup.sh
 export G4PREFIX=/절대경로/DRC-Hodoscope-geant4/build-deps/geant4-install
 source "$G4PREFIX/bin/geant4.sh"
+export Geant4_DIR="$G4PREFIX/lib/cmake/Geant4"
+if [[ ! -f "$Geant4_DIR/Geant4Config.cmake" ]]; then
+  export Geant4_DIR="$G4PREFIX/lib64/cmake/Geant4"
+fi
 ```
 
 KNU 검증에서는 CVMFS 제공 GCC 11.3.0/CMake 3.30.6을 사용했습니다. 자신의 사이트가 제공하는 컴파일러 setup 또는 module 명령을 환경 파일 앞부분에 넣으세요. 사이트별 설치 경로는 관리자 안내를 사용합니다.
@@ -86,64 +90,34 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 
 `ENVIRONMENT_PASS`는 버전, 패치 이력, 데이터셋, 분석 의존성 확인입니다. 라이브러리 자체가 해당 소스로 빌드됐다는 암호학적 증명이나 물리 검증은 아닙니다. 패치 이력은 위에서 실제 빌드한 설치에만 복사합니다.
 
-## 4. KNU에서 첫 Condor 시험
+## 4. 할당된 계산 노드에서 Run 16240 첫 실행
 
-이 새 진입점은 과거 날짜의 빌드나 ROOT 경로를 요구하지 않습니다. 현재 체크아웃과 `.venv`, `build-env.sh`를 사용하며 계산 노드에서 새로 빌드합니다. 저장소/설치/환경 파일은 계산 노드에서도 같은 경로로 접근할 수 있어야 합니다.
-
-로그인 노드에서:
+저장소 루트에서 3절의 환경을 불러온 뒤 기본 타깃을 빌드합니다. 실행기는 새 출력 디렉터리를 만들며, `--target 5`는 T1과 T2가 모두 반응한 사건 5개를 뜻합니다.
 
 ```bash
-condor_status -af FileSystemDomain | sort -u
-# 아래 YOUR_DOMAIN을 사용할 계산 노드의 공유 파일시스템 도메인으로 교체
-python3 scripts/prepare_original_smoke.py --env-file ./build-env.sh --filesystem-domain YOUR_DOMAIN
-```
-
-화면에 출력된 `SUBMIT: condor_submit .../job.sub` 명령을 실행합니다. 준비 단계는 자동 제출하지 않습니다.
-
-```bash
-# 실제 출력된 경로와 번호를 사용
-condor_submit runs/first_original_실제생성값/job.sub
-condor_q 실제잡번호 -nobatch
-```
-
-잡은 CPU 2개/메모리 4 GiB를 요청해 original만 빌드하고, seed 261026304로 5트리거를 실행합니다. 초기화/해시/데이터셋 검사, ROOT 검증, 저장소 기준 집계 비교까지 통과해야 `FIRST_ORIGINAL_PASS`가 출력됩니다.
-
-성공 기록은 `runs/first_original_*/start_*/FIRST_RUN_PASS.json`에 있습니다. 주요 기준은 **1,240개 생성, 5트리거, 생성광자 40,188, 검출 p.e. 360**입니다. 이 비교는 소규모 집계 회귀이며 ROOT 파일 전체의 바이트 비교가 아닙니다. 차이가 나면 고통계로 확대하지 말고 환경과 입력 차이를 조사합니다.
-
-이 제출 파일은 KNU AlmaLinux9/shared filesystem 조건을 사용합니다. 다른 사이트에서는 스케줄러·파일 전송·환경 경로 정책을 맞추거나 아래 계산 노드용 명령을 사용합니다.
-
-2026-11-02에 별도 체크아웃 경로에서 이 절차를 실제 시험했습니다. 새 original 빌드, 환경/데이터셋 검사, 5트리거 ROOT 검증과 기준 집계 비교가 통과했습니다. [시험 기록](../reference/first_use_original_20261102.json). 이 시험은 기존 Geant4/분석 환경을 재사용했으며 Geant4 전체 재설치·데이터 다운로드를 다시 수행한 것은 아닙니다.
-
-## 5. 할당된 계산 노드에서 직접 첫 실행
-
-KNU 로그인 노드에서 실행하는 명령이 아닙니다. `build-env.sh`를 불러오고 3절의 환경 검사를 통과한 뒤 실행합니다.
-
-```bash
-cmake -S . -B build-original -DCMAKE_BUILD_TYPE=Release \
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_PREFIX_PATH="$G4PREFIX" -DPython3_EXECUTABLE="$PWD/.venv/bin/python"
-cmake --build build-original --target hodoscope-original -j2
-ctest --test-dir build-original --output-on-failure
-.venv/bin/python scripts/run.py original --target 5 --seed 261026304 \
-  --build-dir build-original --output runs/first_original_5
-.venv/bin/python scripts/validate_root.py runs/first_original_5
+cmake --build build -j2
+ctest --test-dir build --output-on-failure
+.venv/bin/python scripts/run_run16240.py --binary build/hodoscope-run16240 \
+  --source-model uniform_source_plane --source-half-mm 140 \
+  --target 5 --seed 261201109 --output runs/first_run16240
+.venv/bin/python scripts/validate_run16240_root.py runs/first_run16240 \
+  --channel-map build/run16240-src/RUN16240_CHANNEL_MAP.json
 ```
 
-출력 폴더가 이미 있으면 덮어쓰지 않습니다. 재시험은 새 이름을 사용합니다. CTest는 기준 묶음 해시 검사이고, 실제 ROOT 검증은 마지막 명령입니다. 기준 수치는 [original_small.json](../reference/original_small.json)을 참고합니다.
+`runs/first_run16240/run.log`에서 실제 월드 재료와 굴절률을 표시한 `RUN16240_WORLD material=G4_Galactic rindex_2p70eV=1`을 확인합니다. ROOT 검증을 통과하면 같은 디렉터리의 `VALIDATION.json`에 `PASS`가 기록됩니다. 자신의 보정 입력으로 실행하는 명령은 [Run 16240 실행 안내](RUN16240_SIMULATION_KO.md)에 있습니다.
 
-## 6. 이후 통계 확대와 모듈 확장
+## 5. KNU에서 Condor로 첫 실행
 
-뮤온 한 잡의 `--target`은 최대500입니다. 서로 다른 seed의 여러 잡으로 통계를 늘리고 `(seed,event)`를 사건 식별자로 씁니다. [고통계 실행 원칙](MUON_CAMPAIGNS_KO.md)을 따르세요. 처음 받은 환경에서는 첫 실행이 통과한 빌드를 고정하고 사이트의 제출 경로·자원·seed를 새로 정합니다. 기존 `knu_*` 캠페인 스크립트는 과거 서버 경로를 참조하는 이력용 도구이므로 그대로 재제출하지 않습니다.
-
-모듈 회전 확장은 별도 소스를 생성합니다:
+직접 계산 노드를 할당받는 대신 KNU의 공유 파일시스템에서 빌드와 검증을 한 잡으로 제출할 수도 있습니다. 3절의 `build-env.sh`와 `.venv`를 준비하고 저장소 루트에서 실행합니다.
 
 ```bash
-python3 scripts/build_original_layout_source.py --output build-layout-source
-# 아래 빌드는 계산 노드에서
-cmake -S build-layout-source -B build-layout -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$G4PREFIX"
-cmake --build build-layout -j2
+mkdir -p runs/run16240_smoke
+condor_submit condor/run16240_smoke.sub
 ```
 
-`hodoscope-original-layout`은 `KNU_LAYOUT_FILE`로 전달되는 pose 파일을 읽습니다. `prepare_knu_beam.py`는 schema2 JSON에서 pose/매크로를 준비할 수 있지만 시뮬레이션은 계산 노드에서 실행해야 합니다. [배치 사용법](../configs/README_KO.txt)의 기존 `knu_*` 검증/제출 도구는 과거 KNU 경로를 참조하므로 새 환경에서는 경로와 기준 실행 자료를 준비해야 합니다. 회전된 배치의 cosmic 타기팅은 지원하지 않습니다.
+제출 파일은 AlmaLinux 9, KNU 공유 파일시스템, CPU 2개와 메모리 4 GiB를 요청합니다. 잡은 Run 16240을 새로 빌드하고 시드 261026304로 5트리거를 생성합니다. 성공하면 `runs/run16240_smoke/job_*/workflow.log`에 `RUN16240_SMOKE_PASS`가, 해당 잡의 `run16240_5/VALIDATION.json`에 `PASS`가 기록됩니다.
 
 ## 문제가 생기면
 
@@ -155,4 +129,3 @@ cmake --build build-layout -j2
 | 패치 해시 불일치 | 정확한 11.4.1 소스인지 확인. 오류를 무시하거나 manifest를 맞춰 바꾸지 않음 |
 | Condor Held | `condor_q 잡번호 -af HoldReason`, 제출 폴더 `.err`/`.out`, `workflow.log` |
 | 큐에서 사라짐 | `condor_history 잡번호 -af JobStatus ExitCode`와 결과 PASS 확인 |
-| 준비만 했는데 ROOT가 없음 | prepare 단계는 매크로/제출 파일만 작성. 실제 제출/실행 여부 확인 |
