@@ -1,0 +1,324 @@
+diff --git a/CBDsim/src/CBDsimDetectorConstructionProto.cc b/CBDsim/src/CBDsimDetectorConstructionProto.cc
+index 89cb899..f4c2238 100644
+--- a/CBDsim/src/CBDsimDetectorConstructionProto.cc
++++ b/CBDsim/src/CBDsimDetectorConstructionProto.cc
+@@ -31,13 +31,15 @@
+ #include <vector>
+ 
+ namespace {
+-// Beam +z through thin z (5 mm). LG couples to the 40x5 mm x-z face and extends toward -y.
+-constexpr G4double kHxWide = 20 * mm;
++// Beam along +z through the 5 mm thickness; read out the 10 x 5 mm face at -y.
++constexpr G4double kHxWide = 5 * mm;  // Run 16240 trigger bar: 60 x 10 x 5 mm
+ constexpr G4double kHyLong = 30.0 * mm;
+ constexpr G4double kHzThin = 2.5 * mm;
+ constexpr G4double kLguide = 30.0 * mm;
+ /** LG outlet circle radius (kept from LG-v3 baseline). */
+ constexpr G4double kRguide = 7.5 * mm;
++// R2076 effective photocathode radius; the tube outer diameter is not a clear aperture.
++constexpr G4double kR2076ActiveRadius = 7.5 * mm;
+ constexpr G4int kNPhi = 256;
+ constexpr G4int kNSlice = 20;
+ /** Distinct inlet grease layer: scint ends at -kHyLong; LG starts one layer below. */
+@@ -295,6 +297,11 @@ G4VPhysicalVolume* CBDsimDetectorConstructionProto::Construct() {
+   scintLog->SetVisAttributes(fVisScint);
+ 
+   const bool withLG = ProtoBuildLightGuide();
++  const char* roundSetting = std::getenv("CBDsim_PROTO_NO_LG_ROUND_WINDOW");
++  if (roundSetting && G4String(roundSetting) != "0" && G4String(roundSetting) != "1")
++    G4Exception("CBDsimDetectorConstructionProto::Construct", "InvalidRoundWindow", FatalException,
++                "CBDsim_PROTO_NO_LG_ROUND_WINDOW must be 0 or 1.");
++  const bool roundWindow = !withLG && roundSetting && G4String(roundSetting) == "1";
+   {
+     const char* envNoLg = std::getenv("CBDsim_PROTO_NO_LG");
+     G4cout << "\n=== [Proto geometry] CBDsim_PROTO_NO_LG="
+@@ -326,12 +333,12 @@ G4VPhysicalVolume* CBDsimDetectorConstructionProto::Construct() {
+     lgPV2 = new G4PVPlacement(trWorld2(G4Transform3D()), lgLog, "protoLightGuidePhys", worldLog, false, 1);
+     lgLog->SetVisAttributes(fVisLG);
+   } else {
+-    G4cout << "[Proto geometry] no-LG mode: rect SiPM " << (2.0 * kSipmRectHalfX) / mm << " x "
++    G4cout << "[Proto geometry] no-LG mode: rectangular gel " << (2.0 * kSipmRectHalfX) / mm << " x "
+            << (2.0 * kSipmRectHalfZ) / mm << " mm on scint -y (kHxWide=" << kHxWide / mm
+-           << " mm), v5 gel+foil" << G4endl;
++           << " mm), sensor=" << (roundWindow ? "R2076-round" : "rectangular") << G4endl;
+   }
+ 
+-  // SiPM stack: LG mode = circular tubs at LG tip; no-LG = rectangular boxes on scint -y.
++  // The gel follows the coupling aperture. The optical window and photocathode can extend beyond it.
+   // Scint -y face is always y=-kHyLong; LG inlet is shifted by kLGZGap (= inlet gel thickness).
+   G4RotationMatrix sipmRot;
+   sipmRot.rotateX(-halfpi);
+@@ -356,7 +363,8 @@ G4VPhysicalVolume* CBDsimDetectorConstructionProto::Construct() {
+   if (extensionSetting && G4String(extensionSetting)!="0" && G4String(extensionSetting)!="1")
+     G4Exception("CBDsimDetectorConstructionProto::Construct", "InvalidTapeExtensions", FatalException,
+                 "CBDsim_PROTO_TAPE_EXTENSIONS must be 0 or 1.");
+-  const bool tapeExtensions = !extensionSetting || G4String(extensionSetting)=="1";
++  // The rectangular sleeve ends at the circular window, leaving the glass intact.
++  const bool tapeExtensions = !roundWindow && (!extensionSetting || G4String(extensionSetting)=="1");
+   const bool gelTape = (!withLG || tapeExtensions) && (!tapeSetting || G4String(tapeSetting) == "1");
+   const G4double tapeHalfY = withLG ? kScintLGGelT*0.5 : gelHalfY + (tapeExtensions ? windowHalfY : 0.);
+   const G4double tapeCenterY = yScintFace - tapeHalfY;
+@@ -403,51 +411,34 @@ G4VPhysicalVolume* CBDsimDetectorConstructionProto::Construct() {
+   G4LogicalVolume* sipmWaferLog = nullptr;
+   G4PVPlacement* sipmWaferPV = nullptr;
+ 
+-  if (withLG) {
+-    auto* sipmGelS = new G4Tubs("protoSipmGel", 0., kRguide, gelHalfY, 0., twopi);
+-    sipmGelLog = new G4LogicalVolume(sipmGelS, FindMaterial("Gelatin"), "protoSipmGelLog");
+-    sipmGelLog->SetVisAttributes(fVisGel);
+-
+-    auto* sipmWindowS = new G4Tubs("protoSipmWindow", 0., kRguide, windowHalfY, 0., twopi);
+-    sipmWindowLog =
+-        new G4LogicalVolume(sipmWindowS, FindMaterial("Glass"), "protoSipmWindowLog");
+-    sipmWindowLog->SetVisAttributes(fVisSiPM);
+-
+-    auto* sipmEnvS = new G4Tubs("protoSipmEnv", 0., kRguide, waferHalfY, 0., twopi);
+-    sipmEnvLog = new G4LogicalVolume(sipmEnvS, FindMaterial("G4_Galactic"), "protoSipmEnvLog");
+-    sipmEnvLog->SetVisAttributes(fVisWorld);
+-
+-    auto* sipmWaferS = new G4Tubs("protoSipmWafer", 0., kRguide, waferHalfY, 0., twopi);
+-    sipmWaferLog =
+-        new G4LogicalVolume(sipmWaferS, FindMaterial("SiPM_WaferSilicon"), "protoSipmWaferLog");
+-    sipmWaferPV =
+-        new G4PVPlacement(nullptr, G4ThreeVector(), sipmWaferLog, "protoSipmWaferPhys", sipmEnvLog,
+-                          false, 0);
+-  } else {
+-    auto* sipmGelS =
+-        new G4Box("protoSipmGel", kSipmRectHalfX, kSipmRectHalfZ, gelHalfY);
+-    sipmGelLog = new G4LogicalVolume(sipmGelS, FindMaterial("Gelatin"), "protoSipmGelLog");
+-    sipmGelLog->SetVisAttributes(fVisGel);
+-
+-    auto* sipmWindowS =
+-        new G4Box("protoSipmWindow", kSipmRectHalfX, kSipmRectHalfZ, windowHalfY);
+-    sipmWindowLog =
+-        new G4LogicalVolume(sipmWindowS, FindMaterial("Glass"), "protoSipmWindowLog");
+-    sipmWindowLog->SetVisAttributes(fVisSiPM);
+-
+-    auto* sipmEnvS =
+-        new G4Box("protoSipmEnv", kSipmRectHalfX, kSipmRectHalfZ, waferHalfY);
+-    sipmEnvLog = new G4LogicalVolume(sipmEnvS, FindMaterial("G4_Galactic"), "protoSipmEnvLog");
+-    sipmEnvLog->SetVisAttributes(fVisWorld);
+-
+-    auto* sipmWaferS =
+-        new G4Box("protoSipmWafer", kSipmRectHalfX, kSipmRectHalfZ, waferHalfY);
+-    sipmWaferLog =
+-        new G4LogicalVolume(sipmWaferS, FindMaterial("SiPM_WaferSilicon"), "protoSipmWaferLog");
+-    sipmWaferPV =
+-        new G4PVPlacement(nullptr, G4ThreeVector(), sipmWaferLog, "protoSipmWaferPhys", sipmEnvLog,
+-                          false, 0);
+-  }
++  auto sensorFace = [&](const char* name, G4double halfDepth) -> G4VSolid* {
++    if (withLG || roundWindow) {
++      const G4double radius = withLG ? kRguide : kR2076ActiveRadius;
++      return new G4Tubs(name, 0., radius, halfDepth, 0., twopi);
++    }
++    return new G4Box(name, kSipmRectHalfX, kSipmRectHalfZ, halfDepth);
++  };
++
++  G4VSolid* gelSolid = nullptr;
++  if (withLG)
++    gelSolid = new G4Tubs("protoSipmGel", 0., kRguide, gelHalfY, 0., twopi);
++  else
++    gelSolid = new G4Box("protoSipmGel", kSipmRectHalfX, kSipmRectHalfZ, gelHalfY);
++  sipmGelLog = new G4LogicalVolume(gelSolid, FindMaterial("Gelatin"), "protoSipmGelLog");
++  sipmGelLog->SetVisAttributes(fVisGel);
++
++  // Only the effective 15 mm photocathode footprint is published. The glass
++  // thickness remains the existing stack assumption; no housing material is assigned.
++  sipmWindowLog = new G4LogicalVolume(sensorFace("protoSipmWindow", windowHalfY),
++      FindMaterial(roundWindow ? "R2076Quartz" : "Glass"), "protoSipmWindowLog");
++  sipmWindowLog->SetVisAttributes(fVisSiPM);
++  sipmEnvLog = new G4LogicalVolume(sensorFace("protoSipmEnv", waferHalfY),
++      FindMaterial("G4_Galactic"), "protoSipmEnvLog");
++  sipmEnvLog->SetVisAttributes(fVisWorld);
++  sipmWaferLog = new G4LogicalVolume(sensorFace("protoSipmWafer", waferHalfY),
++      FindMaterial("SiPM_WaferSilicon"), "protoSipmWaferLog");
++  sipmWaferPV = new G4PVPlacement(nullptr, G4ThreeVector(), sipmWaferLog,
++      "protoSipmWaferPhys", sipmEnvLog, false, 0);
+   sipmWaferLog->SetVisAttributes(fVisSiPM);
+   fProtoWaferLog = sipmWaferLog;
+ 
+diff --git a/CBDsim/src/CBDsimMaterials.cc b/CBDsim/src/CBDsimMaterials.cc
+index fa93896..fcd887a 100644
+--- a/CBDsim/src/CBDsimMaterials.cc
++++ b/CBDsim/src/CBDsimMaterials.cc
+@@ -1,4 +1,5 @@
+ #include "CBDsimMaterials.hh"
++#include "G4PhysicalConstants.hh"
+ #include "G4SystemOfUnits.hh"
+ 
+ #include <stdio.h>
+@@ -319,6 +320,24 @@ fPWO->SetMaterialPropertiesTable(mpPWO);
+   mpGlass->AddProperty("ABSLENGTH",opEn,Abslength_Glass,nEnt);
+   fGlass->SetMaterialPropertiesTable(mpGlass);
+ 
++  // Fused silica on the same 300-900 nm grid as the optical readout.
++  // Malitson (1965), doi:10.1364/JOSA.55.001205, wavelength in micrometres.
++  auto* quartz = new G4Material("R2076Quartz", 2.20*g/cm3, 2);
++  quartz->AddElement(Si, 1);
++  quartz->AddElement(O, 2);
++  G4double quartzIndex[nEnt];
++  for (G4int i = 0; i < nEnt; ++i) {
++    const G4double wavelength = CLHEP::h_Planck * CLHEP::c_light / opEn[i] / um;
++    const G4double w2 = wavelength * wavelength;
++    quartzIndex[i] = std::sqrt(1.0 + 0.6961663*w2/(w2 - 0.0684043*0.0684043)
++                                  + 0.4079426*w2/(w2 - 0.1162414*0.1162414)
++                                  + 0.8974794*w2/(w2 - 9.896161*9.896161));
++  }
++  auto* quartzOptics = new G4MaterialPropertiesTable();
++  quartzOptics->AddProperty("RINDEX", opEn, quartzIndex, nEnt);
++  // Treat the sub-mm window as transparent in this optical band.
++  quartz->SetMaterialPropertiesTable(quartzOptics);
++
+   // SiPM wafer bulk: RINDEX + short ABSLENGTH so optical photons enter Silicon and absorb in-volume.
+   // (Skin-surface EFFICIENCY on dielectric_metal kills photons at the boundary without a step in Si,
+   //  so SiPMSD::ProcessHits never ran.) Detection is modeled by bulk absorption, not surface QE.
+diff --git a/CBDsim/tests/proto_geometry/geometry_test.cc b/CBDsim/tests/proto_geometry/geometry_test.cc
+index aa3310a..ba968d9 100644
+--- a/CBDsim/tests/proto_geometry/geometry_test.cc
++++ b/CBDsim/tests/proto_geometry/geometry_test.cc
+@@ -6,6 +6,9 @@
+ #include "G4GeometryManager.hh"
+ #include "G4GeometryTolerance.hh"
+ #include "G4TessellatedSolid.hh"
++#include "G4Tubs.hh"
++#include "G4Material.hh"
++#include "G4MaterialPropertiesTable.hh"
+ #include "G4Polyhedron.hh"
+ #include "G4PhysicalConstants.hh"
+ #include <iomanip>
+@@ -32,6 +35,10 @@
+ 
+ namespace {
+ bool noLG = false;
++// Physical dimensions of the Run 16240 bar and the grease contact on its end.
++constexpr double kTileHalfWidthMm = 5.;
++constexpr double kContactHalfWidthMm = 4.9;
++constexpr double kPmtActiveRadiusMm = 7.5;
+ long firstBad=0, firstGood=0, loops=0;
+ G4OpBoundaryProcess* boundary=nullptr;
+ class Physics : public G4VUserPhysicsList {
+@@ -49,7 +56,7 @@ class Gun : public G4VUserPrimaryGeneratorAction {
+     const int i=event->GetEventID();
+     // Grid contains near-edge and near-corner points, both assemblies.
+     const int trigger=i%2, cell=(i/2)%100;
+-    const double hx=noLG ? 7.5 : 20.;
++    const double hx=noLG ? kContactHalfWidthMm : kTileHalfWidthMm;
+     const double x=(-1.+2.*(cell%10)/9.)*(hx-0.001)*mm;
+     const double z=(-1.+2.*(cell/10)/9.)*(2.5-0.001)*mm;
+     G4VPhysicalVolume* scint=nullptr;
+@@ -107,6 +114,8 @@ int main(int argc,char** argv) {
+     }
+     ok=failures==0;std::cout<<"OVERLAP checked="<<checked<<" failing_placements="<<failures<<" samples="<<n<<" tolerance_mm=0 seed="<<seed<<" pass="<<ok<<std::endl;
+   } else if(mode=="geometry") {
++    const char* windowSetting = std::getenv("CBDsim_PROTO_NO_LG_ROUND_WINDOW");
++    const bool roundNoLG = noLG && windowSetting && std::string(windowSetting) == "1";
+     G4VPhysicalVolume* world=nullptr;
+     for(auto* pv:*G4PhysicalVolumeStore::GetInstance()) if(!pv->GetMotherLogical()) world=pv;
+     G4Navigator nav;nav.SetWorldVolume(world);
+@@ -118,13 +127,51 @@ int main(int argc,char** argv) {
+         auto* pv=nav.LocateGlobalPointAndSetup(rot*local+scint->GetObjectTranslation(),nullptr,false);
+         ++checked;
+         if(!pv || pv->GetName()!=expected) {++bad;std::cout<<"BAD_POINT local="<<local<<" expected="<<expected<<" got="<<(pv?pv->GetName():"none")<<std::endl;}
++        return pv;
+       };
++      if (roundNoLG) {
++        const G4ThreeVector overhang(6.*mm, -30.245*mm, 0.);
++        check({overhang.x(), -29.99*mm, 0.}, "protoWorldPhys");
++        check({overhang.x(), -30.05*mm, 0.}, "protoWorldPhys");
++        const auto* glass = check(overhang, "protoSipmWindowPhys");
++        if (glass && glass->GetName() == "protoSipmWindowPhys") {
++          const auto* log = glass->GetLogicalVolume();
++          const auto* disk = dynamic_cast<const G4Tubs*>(log->GetSolid());
++          const auto* material = log->GetMaterial();
++          auto* properties = material->GetMaterialPropertiesTable();
++          auto* index = properties ? properties->GetProperty("RINDEX") : nullptr;
++          const bool silica = material->GetName() == "R2076Quartz" && index &&
++                              index->Value(3.*eV) > 1.4 && index->Value(3.*eV) < 1.55;
++          // A transverse ray at x=6 mm has a 9 mm chord through the disk.
++          G4double safety = 0.;
++          const auto distance = nav.ComputeStep(rot*overhang + scint->GetObjectTranslation(),
++              rot*G4ThreeVector(0.,0.,1.), 20.*mm, safety);
++          if (!disk || std::abs(disk->GetOuterRadius()/mm-kPmtActiveRadiusMm) > 1.e-8 ||
++              !silica || std::abs(distance/mm-4.5) > 1.e-6) {
++            ++bad;
++            std::cerr << "Bad round overhang: material=" << material->GetName()
++                      << " distance_to_window_edge_mm=" << distance/mm << std::endl;
++          }
++        }
++        const auto* wafer = check({6.*mm, -30.395*mm, 0.}, "protoSipmWaferPhys");
++        if (wafer && !wafer->GetLogicalVolume()->GetSensitiveDetector()) ++bad;
++        // Check the pickup radius on both axes and a diagonal in each assembly.
++        for (const auto phi : {0., halfpi, pi/4., pi, 3.*halfpi}) {
++          const auto radial = G4ThreeVector(std::cos(phi), 0., std::sin(phi));
++          for (const double depth : {-30.245, -30.395}) {
++            const G4ThreeVector center(0., depth*mm, 0.);
++            const char* inside = depth > -30.39 ? "protoSipmWindowPhys" : "protoSipmWaferPhys";
++            check(center + (kPmtActiveRadiusMm-.001)*mm*radial, inside);
++            check(center + (kPmtActiveRadiusMm+.001)*mm*radial, "protoWorldPhys");
++          }
++        }
++      }
+       for(double eps : {1.e-6*mm,1.e-5*mm,1.e-4*mm}) {
+         const char* ext = std::getenv("CBDsim_PROTO_TAPE_EXTENSIONS");
+         const char* tapeOpt = std::getenv("CBDsim_PROTO_GEL_TAPE");
+         const bool extendedTape = (!ext || std::string(ext)=="1") && (!tapeOpt || std::string(tapeOpt)=="1");
+-        if (extendedTape) {
+-          const double hx=noLG?7.5:20.;
++        if (extendedTape && !roundNoLG) {
++          const double hx=noLG?kContactHalfWidthMm:kTileHalfWidthMm;
+           const double cy=noLG?-30.25:-30.01;
+           for (int sign : {-1,1}) {
+             check({sign*(hx+eps)*mm,cy*mm,0.},"protoGelTapePhys");
+@@ -137,7 +184,7 @@ int main(int argc,char** argv) {
+         const char* seal = std::getenv("CBDsim_PROTO_CORNER_SEAL");
+         if (!seal || std::string(seal)=="1") {
+           for (int sign : {-1,1}) {
+-            check({sign*(20.*mm+eps),-29.99*mm,0.},"protoFoilCornerSealPhys");
++            check({sign*(kTileHalfWidthMm*mm+eps),-29.99*mm,0.},"protoFoilCornerSealPhys");
+             check({0.,-29.99*mm,sign*(2.5*mm+eps)},"protoFoilCornerSealPhys");
+             if (!noLG) check({0.,-30.01*mm,sign*(2.5*mm+eps)},extendedTape?"protoGelTapePhys":"protoWorldPhys");
+           }
+@@ -145,19 +192,19 @@ int main(int argc,char** argv) {
+         const char* tape = std::getenv("CBDsim_PROTO_GEL_TAPE");
+         if (noLG && (!tape || std::string(tape)=="1")) {
+           for (int sign : {-1,1}) {
+-            check({sign*(7.5*mm-eps),-30.05*mm,0.},"protoSipmGelPhys");
+-            check({sign*(7.5*mm+eps),-30.05*mm,0.},"protoGelTapePhys");
++            check({sign*(kContactHalfWidthMm*mm-eps),-30.05*mm,0.},"protoSipmGelPhys");
++            check({sign*(kContactHalfWidthMm*mm+eps),-30.05*mm,0.},"protoGelTapePhys");
+             check({0.,-30.05*mm,sign*(2.5*mm+eps)},"protoGelTapePhys");
+             check({0.,-30.05*mm,sign*(2.55*mm+eps)},"protoWorldPhys");
+             // Former foil-strip overlap and the 1 um wrap lip are occupied by tape.
+-            check({sign*(7.5*mm+eps),-30.02*mm,0.},"protoGelTapePhys");
+-            check({sign*(7.55*mm+eps),-30.02*mm,0.},"protoFoilYmPhys");
++            check({sign*(kContactHalfWidthMm*mm+eps),-30.02*mm,0.},"protoGelTapePhys");
++            check({sign*((kContactHalfWidthMm+.05)*mm+eps),-30.02*mm,0.},"protoFoilYmPhys");
+             check({0.,-30.0005*mm,sign*(2.52*mm)},"protoGelTapePhys");
+           }
+         }
+ 
+         for(int ix=0;ix<10;++ix) for(int iz=0;iz<10;++iz) {
+-          const double x=(-1.+2.*ix/9.)*((noLG?7.5:20.)-0.001)*mm;
++          const double x=(-1.+2.*ix/9.)*((noLG?kContactHalfWidthMm:kTileHalfWidthMm)-0.001)*mm;
+           const double z=(-1.+2.*iz/9.)*2.499*mm;
+           check({x,-30.*mm+eps,z},"protoScintPhys");
+           check({x,-30.*mm-eps,z},noLG?"protoSipmGelPhys":"protoScintLGGelPhys");
+@@ -181,7 +228,7 @@ int main(int argc,char** argv) {
+         }
+         for(int j=0;j<100;++j) {
+           const double phi=twopi*j/100.;
+-          const double x=noLG?7.499*std::cos(phi)*mm:7.49*std::cos(phi)*mm;
++          const double x=(noLG?kContactHalfWidthMm-0.001:7.49)*std::cos(phi)*mm;
+           const double z=noLG?2.499*std::sin(phi)*mm:7.49*std::sin(phi)*mm;
+           check({x,tip+eps,z},noLG?"protoScintPhys":"protoLightGuidePhys");
+           check({x,tip-eps,z},"protoSipmGelPhys");
+@@ -225,7 +272,7 @@ int main(int argc,char** argv) {
+           }
+         }
+         // Before looking at results: exact rectangle, outlet error <=0.05%, sag <=3 um.
+-        ok &= std::abs(inletArea/(mm*mm)-200.)<1.e-8 &&
++        ok &= std::abs(inletArea/(mm*mm)-50.)<1.e-8 &&
+           std::abs(outletArea/(pi*7.5*7.5*mm*mm)-1.)<0.0005 && sag<0.003*mm && volume>0.;
+         std::cout<<std::setprecision(12)<<"MESH inlet_mm2="<<inletArea/(mm*mm)<<" outlet_mm2="<<outletArea/(mm*mm)
+           <<" volume_mm3="<<volume/(mm*mm*mm)<<" max_sag_mm="<<sag/mm<<" facets="<<ts->GetNumberOfFacets()<<std::endl;

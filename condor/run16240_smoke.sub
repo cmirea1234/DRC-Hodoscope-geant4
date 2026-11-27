@@ -1,0 +1,19 @@
+# Build hodoscope-run16240 + one 5-trigger regression job (seed 261026304).
+universe = vanilla
+executable = scripts/run16240_smoke.sh
+arguments = $(ClusterId) $(ProcId)
+initialdir = .
+should_transfer_files = NO
+getenv = False
+request_cpus = 2
+request_memory = 4 GB
+request_disk = 2 GB
+requirements = (OpSysAndVer == "AlmaLinux9") && (TARGET.FileSystemDomain == "knu.ac.kr")
+log = runs/run16240_smoke/condor.$(ClusterId).log
+output = runs/run16240_smoke/condor.$(ClusterId).$(ProcId).out
+error = runs/run16240_smoke/condor.$(ClusterId).$(ProcId).err
+notification = Never
+periodic_hold = (JobStatus == 2) && ((CurrentTime - JobCurrentStartExecutingDate) > 10800)
+periodic_hold_reason = "Run16240 smoke exceeded three hours; inspect before retry"
+on_exit_hold = (ExitBySignal == True) || (ExitCode != 0)
+queue 1
