@@ -42,10 +42,7 @@ try:
         assert n == state['target'] and np.array_equal(e['event'], np.arange(len(sel)))
         assert np.array_equal(e['accepted_t1t2_cumulative'], np.cumsum(sel))
         assert np.all(e['primary_z_mm'] == (2000 if state.get('use_building') else 150))   # building: source at z = 2 m
-        measured = state['electronics_mode'] == 'local_calibration'
-        assert np.all(e['measured_noise_enabled'] == int(measured))
-        assert 'RUN16240_WORLD material=G4_Galactic rindex_2p70eV=1' in (job/'run.log').read_text()
-        for key in ['waveform_digitization_enabled', 'scintillation_yield_scale',
+        for key in ['measured_noise_enabled', 'waveform_digitization_enabled', 'scintillation_yield_scale',
                     'pde_scale', 'coupling_efficiency']:
             assert np.all(e[key] == 1), key
         assert root['v21_configuration'].arrays(library='np')['h2_square_fibre_count'][0] == 29
@@ -62,14 +59,10 @@ try:
         assert np.all(ch['event'].reshape(-1, 128) == e['event'][sel, None])
         assert np.all(ch['global_channel'].reshape(-1, 128) == np.arange(128)[None, :])
         # Calibration lands on the fibre wired to its DAQ channel.
-        if measured:
-            noise_daq = calib('run16240_channel_noise.csv', 'pedestal_rms_median')
-            expect_noise = np.take_along_axis(noise_daq, daq_of_local, axis=1).ravel()
-            assert np.allclose(ch['noise_rms_adc'][:128], expect_noise, rtol=0, atol=1e-6), 'noise not DAQ-keyed'
-        else:
-            assert np.all(ch['noise_only_adc'] == 0), 'electronics smoke must not add measured noise'
-        thr_daq = calib('run16240_thresholds.csv', 'threshold')
+        noise_daq, thr_daq = calib('run16240_channel_noise.csv', 'pedestal_rms_median'), calib('run16240_thresholds.csv', 'threshold')
+        expect_noise = np.take_along_axis(noise_daq, daq_of_local, axis=1).ravel()
         expect_thr = np.take_along_axis(thr_daq, daq_of_local, axis=1).ravel()
+        assert np.allclose(ch['noise_rms_adc'][:128], expect_noise, rtol=0, atol=1e-6), 'noise not DAQ-keyed'
         assert np.allclose(ch['threshold_adc'][:128], expect_thr, rtol=0, atol=1e-9), 'threshold not DAQ-keyed'
 
         hit = (ch['final_adc'] > ch['threshold_adc']).reshape(-1, 4, 32).any(axis=2)

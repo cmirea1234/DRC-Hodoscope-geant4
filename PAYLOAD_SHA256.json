@@ -1,9 +1,6 @@
 {
   ".gitignore": "bbd546d7646aec065134e99feffa09e60d32ad5b6e02407f96236769049d9df2",
-  "CMakeLists.txt": "cda6cf6eed20741e80cda7e5e56558769e63f0316ef83b0856ce29e191328f21",
-  "README_KO.txt": "57a3b6178ee7de7d2c7c27f9a410202a851aca2ad9db647c787673e4f52d2ea3",
-  "SOURCE_PROVENANCE.json": "2e86d35640e88c71fac4e8df5f27c518d0fc9d3e11b85e35ad8bf3a6305064fc",
-  "TRANSFER_CHECK_KO.txt": "4cb1ece699565b99b6d83e7529fb641fad22dbef635df663dc505ed77b399c9c",
+  "CMakeLists.txt": "264f348e0bf128e066dd7e31f2422e1bf38eddd07b0eaf0ae83d081757befb16",
   "data/runtime/SiPM_channel_gain_vs_bias.dat": "b47f4f2ccf00fb767f0e87c010f084b671269e346ae9c0b6955e60fe2097ef01",
   "data/runtime/channel_noise_summary.csv": "b473c6164f286b7961ce5df5e54be13f2b7d4fb870d66462b30b551278f48e54",
   "data/runtime/park_yewon_thresholds_mid13_mid15.csv": "03a9f15c3bcb4bd54e463e91d86eb19e27533f6dc6b0e1015b9614b93280dbc0",
@@ -38,11 +35,7 @@
   "patches/G4UIparsing.cc.patch": "8204c457c14c8fed67f2a2d0a8d5db15f679367fcf6baeed468b73cf5fa2f522",
   "patches/G4Voxelizer.cc.patch": "e9876c674dffc667763525d5f51562be07f9b75efbe6abf1aa869ec491ff9957",
   "patches/manifest.json": "79b062cf6e8e43377484cf3e8ed045c1bdaa0c1f91f126cb4052d2e0e7fd680a",
-  "reference/light32_small.json": "bc577d459019630312409933109ec08527e63281782bc7c8d50585505de01f55",
-  "reference/original_small.json": "4d5d172e58bfff1c8afdde9379ff4a5d49abf20ed563a9affed9fec04e8da27b",
   "requirements-analysis.txt": "23ba1d3ed39655144aba65f3cb4dfb9348053fb364fa05c39821e981c1d0a213",
-  "scripts/run.py": "5642e5fbe0b3448bd0819947b45605cd7da8225d0bdd3ebf7fb1e392432dcf38",
-  "scripts/seal_bundle.py": "ec3ee1adeb52f587404a01b5ecc96a7cc69c399d9add77f5508ef52b5f7cc094",
   "scripts/validate_root.py": "f33a08d00678d8e0a400eb5367fd314df8c188af61b7ccec67c8ef91e506bbdc",
   "scripts/verify_bundle.py": "a3e723fddc4ba2620354e6a6bcc0f6fa8781e3953138a4f6df6897ba329fe9dd"
 }

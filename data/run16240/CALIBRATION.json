@@ -1,0 +1,49 @@
+{
+  "run": 16240,
+  "mids_plane_order": {
+    "H1X": 3,
+    "H1Y": 13,
+    "H2X": 5,
+    "H2Y": 7
+  },
+  "channel_numbering": "channel column is 1-based DAQ channel (DAQ CH0 -> 1)",
+  "pedestal_window_samples": [
+    1,
+    150
+  ],
+  "threshold_adc": 80.0,
+  "threshold_scope": "fixed offline 80 ADC; matches Run_16240 data analysis, not a hardware threshold",
+  "suspect_channels": [
+    {
+      "mid": 3,
+      "daq_channel_0_based": 1,
+      "pedestal_median": 3827.0,
+      "board_pedestal_median": 3607.8,
+      "rms_median": 2.02,
+      "board_rms_median": 3.87
+    },
+    {
+      "mid": 3,
+      "daq_channel_0_based": 29,
+      "pedestal_median": 3821.3,
+      "board_pedestal_median": 3607.8,
+      "rms_median": 2.14,
+      "board_rms_median": 3.87
+    }
+  ],
+  "suspect_rule": "median pedestal >120 ADC above board median AND median RMS <65% of board median (unconnected-input signature)",
+  "inputs_sha256": {
+    "MID3/Run_16240_Wave_MID_3_FILE_0.dat": "2aa4ea7205741b85b9fa9e15a7dafa50c53ff026b4dc42ffbe3afb4b225b5588",
+    "MID3/Run_16240_Wave_MID_3_FILE_1.dat": "7e74129fb92cbc7fc1f74e1bdbe6a1e43ff6234022c1008f30ad05004ef99224",
+    "MID13/Run_16240_Wave_MID_13_FILE_0.dat": "bc39f5352ac1f90ebc1be579c41dc1f25a2abfbd25599ea5fec25d6c38c80fda",
+    "MID13/Run_16240_Wave_MID_13_FILE_1.dat": "a52f003e55b4bead6ca8ab2053bb71e83c7b57c3d85aed80383d7b587fb351df",
+    "MID5/Run_16240_Wave_MID_5_FILE_0.dat": "f34b99e5a88155172e30dffff59ac4eb9d70ae9771487f591760c3a531245a32",
+    "MID5/Run_16240_Wave_MID_5_FILE_1.dat": "6f7b1d01ea7b1390543db8f06ebdfd92cca71ba1602ed8a6574d0ea46bedc22b",
+    "MID7/Run_16240_Wave_MID_7_FILE_0.dat": "bf1aec2a4a31b50638f326a508c38ee2097a20c0268fc717eed701ce02fa096d",
+    "MID7/Run_16240_Wave_MID_7_FILE_1.dat": "fee670dc050795f589a768ea7c716540dfe1297bd531b17908c4ffcaffec2ad3"
+  },
+  "outputs_sha256": {
+    "run16240_channel_noise.csv": "11a4b0fb877dd54ff6748346aaa91b270f6d50464543e69771d0b18584ab9e6d",
+    "run16240_thresholds.csv": "2b1bc8ca3a92c82cff779bb9f5ce2eb6744ed021a647ca9727485487948504f0"
+  }
+}

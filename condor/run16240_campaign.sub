@@ -1,0 +1,20 @@
+# Run 16240 final-geometry campaign: trigger 10x80x5 mm, fibre 160 mm (100 mm straight + 60 mm straight-line fan-out), G4_Galactic.
+# Usage: condor_submit CAMPAIGN=/abs/path/runs/<name> BUILD=/abs/path/runs/run16240_smoke/job_<id> [FIBRE_SHIFT=20] condor/run16240_campaign.sub   (default shift 25 mm; 100 tasks x 50 T1&T2)
+universe = vanilla
+executable = scripts/run16240_task.sh
+arguments = $(CAMPAIGN) $(seed) 50 $(BUILD) $(ClusterId) $(ProcId) uniform_source_plane --trigger-extend-mm 20 --source-half-mm 170 --h1-bend-from-far-end-mm 100 --h2-bend-from-far-end-mm 100 --fanout-length-mm 60 --world-galactic --straight-fanout --fibre-shift-mm $(FIBRE_SHIFT:25)
+initialdir = .
+should_transfer_files = NO
+getenv = False
+request_cpus = 1
+request_memory = 4 GB
+request_disk = 2 GB
+requirements = (OpSysAndVer == "AlmaLinux9") && (TARGET.FileSystemDomain == "knu.ac.kr")
+log = $(CAMPAIGN)/condor.$(ClusterId).log
+output = $(CAMPAIGN)/condor.$(ClusterId).$(ProcId).out
+error = $(CAMPAIGN)/condor.$(ClusterId).$(ProcId).err
+notification = Never
+periodic_hold = (JobStatus == 2) && ((CurrentTime - JobCurrentStartExecutingDate) > 39600)
+periodic_hold_reason = "Run16240 task exceeded 11 hours; inspect before retry"
+on_exit_hold = (ExitBySignal == True) || (ExitCode != 0)
+queue seed in (262100000, 262101009, 262102018, 262103027, 262104036, 262105045, 262106054, 262107063, 262108072, 262109081, 262110090, 262111099, 262112108, 262113117, 262114126, 262115135, 262116144, 262117153, 262118162, 262119171, 262120180, 262121189, 262122198, 262123207, 262124216, 262125225, 262126234, 262127243, 262128252, 262129261, 262130270, 262131279, 262132288, 262133297, 262134306, 262135315, 262136324, 262137333, 262138342, 262139351, 262140360, 262141369, 262142378, 262143387, 262144396, 262145405, 262146414, 262147423, 262148432, 262149441, 262150450, 262151459, 262152468, 262153477, 262154486, 262155495, 262156504, 262157513, 262158522, 262159531, 262160540, 262161549, 262162558, 262163567, 262164576, 262165585, 262166594, 262167603, 262168612, 262169621, 262170630, 262171639, 262172648, 262173657, 262174666, 262175675, 262176684, 262177693, 262178702, 262179711, 262180720, 262181729, 262182738, 262183747, 262184756, 262185765, 262186774, 262187783, 262188792, 262189801, 262190810, 262191819, 262192828, 262193837, 262194846, 262195855, 262196864, 262197873, 262198882, 262199891)

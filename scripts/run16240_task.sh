@@ -8,11 +8,7 @@ test "$#" -ge 6
 campaign=$1 seed=$2 target=$3 build=$4 cluster=$5 proc=$6 source_model=${7:-target_backproject}
 extra=("${@:8}")   # optional run_run16240.py options, e.g. fibre lengths
 cd "$repo"
-if [[ -f build-env.sh ]]; then
-  source build-env.sh
-else
-  source scripts/knu_env.sh
-fi
+source scripts/knu_env.sh
 set -u
 py="$repo/.venv/bin/python"
 out="$campaign/task_${proc}_seed${seed}_${cluster}"

@@ -9,11 +9,7 @@ cd "$repo"
 mkdir -p runs/run16240_smoke
 attempt=$(mktemp -d "$repo/runs/run16240_smoke/job_${1}_${2}_XXXXXX")
 exec > >(tee "$attempt/workflow.log") 2>&1
-if [[ -f build-env.sh ]]; then
-  source build-env.sh
-else
-  source scripts/knu_env.sh
-fi
+source scripts/knu_env.sh
 set -u
 py="$repo/.venv/bin/python"
 cp "$_CONDOR_JOB_AD" "$attempt/job.ad"

@@ -1,0 +1,118 @@
+{
+  "method": "Step 15. Single-p.e. amplitude (gain) from dark-count pulses in the signal-free part of the waveform.",
+  "planes": {
+    "MID3": {
+      "spe_amplitude_adc": 34.1818178844108,
+      "err": 1.3023243836846174,
+      "spe_width_adc": 11.478692755268618,
+      "spe_count": 1340.5926884520075,
+      "filtered_noise_rms_adc": 4.670083970154576,
+      "channels_fitted": 20,
+      "corr_with_table_board": {
+        "B1": -0.24902177238728293,
+        "B2": -0.20516519035477407,
+        "B3": -0.216209622336381,
+        "B4": -0.21029346319576644
+      }
+    },
+    "MID13": {
+      "spe_amplitude_adc": 35.49153404834694,
+      "err": 1.674620170033458,
+      "spe_width_adc": 12.861343793756783,
+      "spe_count": 1683.0996177024479,
+      "filtered_noise_rms_adc": 5.098948536109967,
+      "channels_fitted": 18,
+      "corr_with_table_board": {
+        "B1": -0.07715228184908542,
+        "B2": 0.15331497044542905,
+        "B3": 0.17019397773630243,
+        "B4": -0.007645259295953044
+      }
+    },
+    "MID5": {
+      "spe_amplitude_adc": 38.07000409813946,
+      "err": 0.9269831855158013,
+      "spe_width_adc": 8.651782075051747,
+      "spe_count": 1050.8061527755217,
+      "filtered_noise_rms_adc": 5.036193664029131,
+      "channels_fitted": 26,
+      "corr_with_table_board": {
+        "B1": 0.3318112315372738,
+        "B2": 0.22519310146880775,
+        "B3": 0.29878076164646417,
+        "B4": 0.32114195215274727
+      }
+    },
+    "MID7": {
+      "spe_amplitude_adc": 38.37463956074302,
+      "err": 0.7614662454636987,
+      "spe_width_adc": 8.488759763120278,
+      "spe_count": 1200.077918593342,
+      "filtered_noise_rms_adc": 5.084138228791939,
+      "channels_fitted": 25,
+      "corr_with_table_board": {
+        "B1": -0.16800518740791354,
+        "B2": 0.2426632895702797,
+        "B3": -0.02409421851645932,
+        "B4": 0.1285747931170006
+      }
+    }
+  },
+  "injection": {
+    "MID3": {
+      "25": {
+        "median": 25.654969780018927,
+        "rms": 6.244707048602357
+      },
+      "30": {
+        "median": 30.550086923989955,
+        "rms": 6.579916096781319
+      },
+      "35": {
+        "median": 35.52224592531194,
+        "rms": 6.547945318223938
+      },
+      "40": {
+        "median": 40.46727998791671,
+        "rms": 6.60179205835914
+      }
+    },
+    "MID5": {
+      "25": {
+        "median": 25.809952589388946,
+        "rms": 6.379675802662908
+      },
+      "30": {
+        "median": 30.7850240297037,
+        "rms": 6.373681958228089
+      },
+      "35": {
+        "median": 35.65619939906574,
+        "rms": 6.343439761357772
+      },
+      "40": {
+        "median": 40.74321448369665,
+        "rms": 6.308025127988893
+      }
+    }
+  },
+  "table_45V": {
+    "board1": {
+      "median": 28.943941665,
+      "std": 0.9155576744976968
+    },
+    "board2": {
+      "median": 29.22760528,
+      "std": 0.9104678299429884
+    },
+    "board3": {
+      "median": 29.781409865,
+      "std": 0.7774760432891644
+    },
+    "board4": {
+      "median": 29.5663895,
+      "std": 0.8021186153243061
+    }
+  },
+  "reading": "Plane-level 1 p.e. amplitude is measured to 2-5 %; the finder is nearly unbiased (+0.5-0.8 ADC). The measured amplitude (34-38 ADC) is 1.2-1.3x the bench table (29-30 ADC at 45 V). Per-channel gains (20-40 single p.e. per channel, +-2 ADC) cannot resolve the 3 % channel spread of the table, so the board mapping cannot be determined from the data. MID3 CH21-23 show ~50x fewer dark pulses than their neighbours (no bias suspected)."
+}
