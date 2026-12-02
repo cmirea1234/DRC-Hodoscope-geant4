@@ -162,7 +162,7 @@ summary = dict(
     rates=dict(data=data_rates, sim_f1=sim_f1, sim_fitted_f=sim_ffit,
                ratio_data_over_sim_f1={k: data_rates[k] / sim_f1[k] for k in data_rates},
                ratio_data_over_sim_fitted={k: data_rates[k] / sim_ffit[k] for k in data_rates}),
-    note='f lumps ageing, coupling, PDE and any gain/pulse-shape difference; p.e. in units of 1,628 ADCxsample')
+    note='f lumps ageing, coupling, PDE and any gain/pulse-shape difference; p.e. in units of the per-plane step-62 charge (config.PE_PLANE)')
 (OUT / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
 
 import matplotlib
@@ -175,7 +175,7 @@ for i, m in enumerate(MIDS):
     ax.hist(data_amp[i] / PE[i], bins=bins, density=True, histtype='step', color='k', lw=1.5, label=f'data ({len(data_amp[i])})')
     ax.hist(sim_amp[1.0][i] / PE[i], bins=bins, density=True, histtype='step', color='tab:blue', label='simulation f = 1')
     ax.hist(sim_amp[fbest[i]][i] / PE[i], bins=bins, density=True, histtype='step', color='r', label=f'simulation f = {fbest[i]:.3f}')
-    ax.set_title(f'MID{m}: cluster charge, module-pair events'); ax.set_xlabel('p.e. (1,628 ADCxsample)'); ax.legend(fontsize=8)
+    ax.set_title(f'MID{m}: cluster charge, module-pair events'); ax.set_xlabel(f'p.e. (1 p.e. = {PE[i]:,.0f} ADCxsample, step 62)'); ax.legend(fontsize=8)
 fig.tight_layout(); fig.savefig(OUT / 'amplitude_data_vs_sim.png', dpi=120)
 print(json.dumps(dict(f={k: (v['f'], [round(x, 3) for x in v['boot_16_84']], round(v['data_median_pe'], 1), round(v['sim_median_pe_f1'], 1))
                          for k, v in summary['f_per_plane'].items()},

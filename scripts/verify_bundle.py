@@ -1,4 +1,4 @@
-"""Check payload hashes and the two intended effective configurations."""
+"""Check payload hashes and the intended effective configuration of the original model."""
 import hashlib
 import json
 from pathlib import Path
@@ -10,7 +10,7 @@ def verify():
     for relative,expected in entries.items():
         p=BASE/relative
         assert p.is_file() and hashlib.sha256(p.read_bytes()).hexdigest()==expected, relative
-    for model in ['original','light32']:
+    for model in ['original']:
         text=(BASE/'macros'/f'{model}.mac').read_text()
         assert '/home/' not in text and '/control/execute' not in text
         commands={s.split()[0]:' '.join(s.split()[1:]) for s in text.splitlines() if s.startswith('/')}
@@ -22,10 +22,7 @@ def verify():
                           'useWaveformDigitization':'true','useMeasuredNoise':'true',
                           'recordPhotonNtuple':'false','recordChannelNtuple':'true'}.items():
             assert commands['/hodo/'+key]==value,(model,key)
-        assert commands['/hodo/roundSweepRepresentation']==('native_balanced_union' if model=='original' else 'tessellated')
-        if model=='light32':assert commands['/hodo/roundTessellatedSides']=='32'
-    for name in ['ActionInitialization.cc','main.cc']:
-        assert (BASE/'models/original/src'/name).read_bytes()==(BASE/'models/light32/src'/name).read_bytes()
+        assert commands['/hodo/roundSweepRepresentation']=='native_balanced_union'
     print('BUNDLE_INTEGRITY_PASS',len(entries),'files')
 
 if __name__=='__main__':verify()

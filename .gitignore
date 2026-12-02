@@ -14,3 +14,4 @@ core.*
 .venv/
 *.pem
 *.key
+analysis/run16240/results/
