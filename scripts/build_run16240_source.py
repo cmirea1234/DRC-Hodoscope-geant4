@@ -10,7 +10,11 @@ What changes relative to models/original (and nothing else):
   2. Noise, threshold and gain inputs are keyed by DAQ channel and are
      placed on the fibre wired to that DAQ channel.  The legacy code put DAQ
      channel n's calibration on fibre n.
-  3. MID labels are Run 16240's: H1X=MID3, H1Y=MID13, H2X=MID5, H2Y=MID7.
+  3. MID labels are Run 16240's MIDs, but the X/Y assignment written here
+     (H1X=MID3, H1Y=MID13, H2X=MID5, H2Y=MID7) is PROVISIONAL and turned out wrong.
+     The real assignment from data is MID3=H1Y, MID13=H1X, MID5=H2Y, MID7=H2X
+     (MID13/MID7 mirrored); the analysis applies it (analysis/run16240/code/simdata.py MAP).
+     The Geant4 labels are kept so the frozen regression output stays identical.
      Calibration files are run16240_channel_noise.csv and run16240_thresholds.csv.
 
 The internal 'local_channel' stays the fibre index.  The DAQ channel of any

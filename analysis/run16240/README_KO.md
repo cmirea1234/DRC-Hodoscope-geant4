@@ -14,6 +14,7 @@ KNU 서버에서 한 분석 중 **지금 결과를 만드는 단계만** 남겼�
 | 12 | `12_per_channel_threshold.py`, `12b_noise_window_check.py` | 채널별 문턱 = 그 채널 노이즈 Q(구간 560–699, 700–839, 840–979, 입자 섞인 사건 제거)의 (1 − p) 분위, p = 0.05% 공통 | 중앙값 1.70 p.e., 평면 가짜 히트 1.3–2.0% |
 | 14 | `14_channel_order.py` | 채널 순서·평면 대응(H1–H2 위치 상관) | MID3 = H1Y, MID13 = H1X, MID5 = H2Y, MID7 = H2X |
 
+- 평면 대응 주의: Geant4 빌드의 MID 라벨(H1X = MID3, H1Y = MID13, H2X = MID5, H2Y = MID7)은 임시값이라 틀리다. 분석은 14단계 대응을 쓴다(`simdata.py` `MAP`: 데이터 MID3/13/5/7 ← 시뮬레이션 평면 1/0/3/2, MID13·MID7 거울 대칭).
 - 평면 히트 = 사용 채널 하나 이상이 문턱 통과. 제외: MID3 CH1·21·22·23·29(다크카운트 거의 없음), H2 무파이버 DAQ CH7·15·20.
 - 분모: PMT 선택 트리거 1,344개(`calibration/pmt_selected_events.csv`의 `PMT_selected`).
 - 데이터 결과(트리거당 %): none 32.3, H1 8.7, H2 16.7, 네 면 5.5, MID3/13/5/7 = 22.9/25.2/48.0/31.8 (`results/12_per_channel_threshold/summary.json`).
