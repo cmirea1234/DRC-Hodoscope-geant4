@@ -1,0 +1,54 @@
+{
+ "method": "Step 62. 1 p.e. CHARGE (ADC x sample, 140-sample window) measured directly from dark-count pulses.",
+ "window_samples": 140,
+ "planes": {
+  "MID3": {
+   "spe_charge": 2161.34602838974,
+   "err": 69.62508617181945,
+   "spe_charge_width": 432.0521623470144,
+   "n_isolated_pulses": 24600,
+   "muon_peak_offset_in_window": 55,
+   "avg_waveform_pulses": 398,
+   "avg_waveform_area_over_peak": 66.07326139269459,
+   "cross_check_charge": 2258.5041879541573,
+   "spe_amplitude_adc_step15": 34.1818178844108,
+   "ratio_to_1628": 1.3276081255465233
+  },
+  "MID13": {
+   "spe_charge": 2339.75613766663,
+   "err": 57.508234758294684,
+   "spe_charge_width": 426.67565406070054,
+   "n_isolated_pulses": 28317,
+   "muon_peak_offset_in_window": 48,
+   "avg_waveform_pulses": 509,
+   "avg_waveform_area_over_peak": 61.902859738843844,
+   "cross_check_charge": 2197.0274541112212,
+   "spe_amplitude_adc_step15": 35.49153404834694,
+   "ratio_to_1628": 1.4371966447583722
+  },
+  "MID5": {
+   "spe_charge": 2304.979525766948,
+   "err": 45.90299834202305,
+   "spe_charge_width": 381.7205689627784,
+   "n_isolated_pulses": 27119,
+   "muon_peak_offset_in_window": 47,
+   "avg_waveform_pulses": 354,
+   "avg_waveform_area_over_peak": 66.69618635207249,
+   "cross_check_charge": 2539.1240877536725,
+   "spe_amplitude_adc_step15": 38.07000409813946,
+   "ratio_to_1628": 1.4158350895374374
+  },
+  "MID7": {
+   "spe_charge": 2324.9064620694467,
+   "err": 79.29578193235959,
+   "spe_charge_width": 452.3670927422741,
+   "n_isolated_pulses": 28394,
+   "muon_peak_offset_in_window": 59,
+   "avg_waveform_pulses": 339,
+   "avg_waveform_area_over_peak": 73.46317408841462,
+   "cross_check_charge": 2819.1228266310272,
+   "spe_amplitude_adc_step15": 38.37463956074302,
+   "ratio_to_1628": 1.42807522240138
+  }
+ }
+}

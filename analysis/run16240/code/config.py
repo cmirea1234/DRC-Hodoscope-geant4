@@ -20,6 +20,10 @@ SIG = (260, 400)          # integration window [260, 400): 140 samples (chosen i
 OFF = (700, 840)          # noise-only control window of the same length
 LEGACY_SIG = (219, 500)   # previous definition, kept for comparison
 TARGET_FAKE_PCT = 2.0     # threshold N chosen so the plane fake-hit rate (mean of 4 planes, PMT 1,344) = 2 %
+# 1 p.e. charge per plane (MID3, 13, 5, 7) in the 140-sample window, measured from isolated dark-count pulses
+# (step 62, 2026-12-02). Replaces the inherited single value 1,628 (= PE_LEGACY x 0.92), never checked against Run 16240.
+PE_PLANE = (2161.3, 2339.8, 2305.0, 2324.9)
+PE_OLD = 1628.0
 PE_LEGACY = 1770.0        # 1 p.e. in the legacy window (gain ~29 ADC/p.e. x single-p.e. template area)
 
 # Simulation <-> data plane correspondence (used in simdata.MAP and step 16 'swapped'; nothing else).

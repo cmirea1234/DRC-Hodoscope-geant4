@@ -24,13 +24,13 @@ import csv
 import json
 import math
 import numpy as np
-from config import WAVE, RESULTS, MIDS, NEV, PED, SIG, NO_FIBRE, EVENT_CSV
+from config import WAVE, RESULTS, MIDS, NEV, PED, SIG, NO_FIBRE, EVENT_CSV, PE_PLANE
 
 OUT = RESULTS / '12_per_channel_threshold'
 OUT.mkdir(parents=True, exist_ok=True)
 NOISE = {'A': (560, 700), 'B': (700, 840), 'C': (840, 980)}
 TARGET_FAKE_PCT = 2.0
-PE = 1628.0
+PE = np.array(PE_PLANE)   # per plane, step 62 (was 1628.0)
 DEAD = {3: (1, 21, 22, 23, 29)}   # no dark counts (step 15): no bias / not connected suspected
 P_GRID = np.round(np.arange(0.0004, 0.00301, 0.0001), 6)
 
@@ -66,7 +66,7 @@ def plane_hits(q, T):
 
 
 # remove real particles that crossed during a noise window
-particle = {k: ((Q[k] > 2 * PE) & use).any(2).sum(1) >= 2 for k in NOISE}
+particle = {k: ((Q[k] > 2 * PE[None, :, None]) & use).any(2).sum(1) >= 2 for k in NOISE}
 clean = {k: Q[k][~particle[k]] for k in NOISE}
 clean_pmt = {k: pmt[~particle[k]] for k in NOISE}
 
@@ -129,11 +129,11 @@ summary = dict(
     noise_windows=NOISE, signal_window=SIG, target_fake_plane_mean_pct=TARGET_FAKE_PCT,
     particle_events_removed_from_noise={k: int(v.sum()) for k, v in particle.items()},
     p_per_channel_pct=100 * p, fake_heldout=dict((k, v) for k, v in chosen.items() if k.startswith('fake')),
-    threshold_pe=dict(median=float(np.median(T[use]) / PE), min=float(T[use].min() / PE), max=float(T[use].max() / PE)),
+    threshold_pe=dict(median=float(np.median((T / PE[:, None])[use])), min=float((T / PE[:, None])[use].min()), max=float((T / PE[:, None])[use].max())),
     new=rates(T),
     endpoint=dict(definition='largest noise Q of the cleaned pooled A/B/C sample, per channel',
-                  threshold_pe=dict(median=float(np.median(TE[use]) / PE), min=float(TE[use].min() / PE),
-                                    max=float(TE[use].max() / PE)),
+                  threshold_pe=dict(median=float(np.median((TE / PE[:, None])[use])), min=float((TE / PE[:, None])[use].min()),
+                                    max=float((TE / PE[:, None])[use].max())),
                   fake_heldout_plane_mean_pct=float(fe.mean()),
                   fake_heldout_by_plane_pct={f'MID{m}': float(fe[i]) for i, m in enumerate(MIDS)},
                   rates=rates(TE)),
@@ -150,9 +150,9 @@ with open(OUT / 'channel_thresholds.csv', 'w', newline='') as fh:
                 'noise_pass_A', 'noise_pass_B', 'noise_pass_C', 'signal_pass_PMT', 'signal_pass_PMT_endpoint'])
     for i, m in enumerate(MIDS):
         for c in range(32):
-            w.writerow([m, c, int(use[i, c]), round(T[i, c], 1), round(T[i, c] / PE, 3), round(TE[i, c], 1),
-                        round(TE[i, c] / PE, 3), round(old[i, c], 1),
-                        round(old[i, c] / PE, 3), *[int((clean[k][:, i, c] > T[i, c]).sum()) for k in NOISE],
+            w.writerow([m, c, int(use[i, c]), round(T[i, c], 1), round(T[i, c] / PE[i], 3), round(TE[i, c], 1),
+                        round(TE[i, c] / PE[i], 3), round(old[i, c], 1),
+                        round(old[i, c] / PE[i], 3), *[int((clean[k][:, i, c] > T[i, c]).sum()) for k in NOISE],
                         int((Q['S'][pmt, i, c] > T[i, c]).sum()), int((Q['S'][pmt, i, c] > TE[i, c]).sum())])
 
 # ---- per-channel intADC histograms: signal window, noise windows, the three thresholds ----
@@ -175,14 +175,14 @@ for i, m in enumerate(MIDS):
             ax.axvline(TE[i, c], color='m', lw=1.5, ls='-.', label='noise endpoint (max)')
             ax.axvline(old[i, c], color='orange', ls='--', lw=1, label='old mu+6.65 sigma')
             for k in range(1, 6):
-                ax.axvline(k * PE, color='g', ls=':', lw=.6)
+                ax.axvline(k * PE[i], color='g', ls=':', lw=.6)
             ax.set_yscale('log'); ax.set_ylim(.5, 2000)
             tag = '' if use[i, c] else ' (excluded)'
-            ax.set_title(f'MID{m} CH{c}{tag}: quantile {T[i, c] / PE:.2f} / endpoint {TE[i, c] / PE:.2f} p.e.', fontsize=9)
+            ax.set_title(f'MID{m} CH{c}{tag}: quantile {T[i, c] / PE[i]:.2f} / endpoint {TE[i, c] / PE[i]:.2f} p.e.', fontsize=9)
             if c == 0:
                 ax.legend(fontsize=6)
         fig.suptitle(f'MID{m} intADC (sum of pedestal - raw over 140 samples), log y; green dotted = 1..5 p.e. '
-                     f'(1 p.e. = {PE:.0f})', fontsize=12)
+                     f'(1 p.e. = {PE[i]:.0f}, step 62)', fontsize=12)
         fig.tight_layout(rect=(0, 0, 1, .98)); pdf.savefig(fig); plt.close(fig)
 
 h = plane_hits(Q['S'], T)

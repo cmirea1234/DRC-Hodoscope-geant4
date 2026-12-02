@@ -16,7 +16,7 @@ import json
 import numpy as np
 import uproot
 from pathlib import Path
-from config import WAVE, RESULTS, MIDS, NEV, PED, SIG, EVENT_CSV, REPO, CALIB
+from config import WAVE, RESULTS, MIDS, NEV, PED, SIG, EVENT_CSV, REPO, CALIB, PE_PLANE
 
 OUT = RESULTS / '17_light_yield_f'
 OUT.mkdir(parents=True, exist_ok=True)
@@ -24,7 +24,7 @@ CAMPAIGNS = ['run16240_muons_uniform_5000_20261113', 'run16240_muons_uniform_500
 CMAP = json.loads((CALIB / 'RUN16240_CHANNEL_MAP.json').read_text())
 MAP = dict(sim_plane=(1, 0, 3, 2), mirror=(False, True, False, True))      # step 16 'swapped'
 NOISE = {'A': (560, 700), 'B': (700, 840), 'C': (840, 980)}
-PE = 1628.0
+PE = np.array(PE_PLANE)   # per plane, step 62 (was 1628.0)
 F = np.round(np.arange(0.25, 1.0001, 0.025), 3)   # thinning only: f <= 1
 K = 4
 rng = np.random.default_rng(16240017)
@@ -46,9 +46,9 @@ for i, m in enumerate(MIDS):
     for k, (lo, hi) in NOISE.items():
         QN[k][:, i] = y[..., lo:hi].sum(-1)
     peak = y[..., SIG[0]:SIG[1]].max(-1)
-    big = (QS[:, i] > 10 * PE) & USE[i][None]
+    big = (QS[:, i] > 10 * PE[i]) & USE[i][None]
     R[i] = np.median(QS[:, i][big] / peak[big])
-noise_pool = np.concatenate([QN[k][~(((QN[k] > 2 * PE) & USE).any(2).sum(1) >= 2)] for k in NOISE])
+noise_pool = np.concatenate([QN[k][~(((QN[k] > 2 * PE[None, :, None]) & USE).any(2).sum(1) >= 2)] for k in NOISE])
 
 
 def daq_of_local(sp, mirror):
@@ -130,8 +130,8 @@ for i in range(4):
         bs = rng.choice(data_amp[i], len(data_amp[i]))
         fboot[bi, i] = F[int(np.argmin([ks(bs, sim_amp[f][i]) for f in F]))]
     for f, dd in zip(F, d):
-        scan.append(dict(mid=MIDS[i], f=float(f), ks=dd, sim_median=float(np.median(sim_amp[f][i])) / PE,
-                         data_median=float(np.median(data_amp[i])) / PE))
+        scan.append(dict(mid=MIDS[i], f=float(f), ks=dd, sim_median=float(np.median(sim_amp[f][i])) / PE[i],
+                         data_median=float(np.median(data_amp[i])) / PE[i]))
 with open(OUT / 'f_scan.csv', 'w', newline='') as fh:
     w = csv.DictWriter(fh, fieldnames=list(scan[0])); w.writeheader(); w.writerows(scan)
 
@@ -156,8 +156,8 @@ module_f = [float(np.mean(fbest[:2]))] * 2 + [float(np.mean(fbest[2:]))] * 2
 summary = dict(
     events=dict(data=int(pmt.sum()), sim=int(NSIM)), selection_counts=dict(data=[int(len(a)) for a in data_amp]),
     f_per_plane={f'MID{m}': dict(f=float(fbest[i]), boot_16_84=[float(np.percentile(fboot[:, i], 16)), float(np.percentile(fboot[:, i], 84))],
-                                 data_median_pe=float(np.median(data_amp[i]) / PE),
-                                 sim_median_pe_f1=float(np.median(sim_amp[1.0][i]) / PE))
+                                 data_median_pe=float(np.median(data_amp[i]) / PE[i]),
+                                 sim_median_pe_f1=float(np.median(sim_amp[1.0][i]) / PE[i]))
                  for i, m in enumerate(MIDS)},
     rates=dict(data=data_rates, sim_f1=sim_f1, sim_fitted_f=sim_ffit,
                ratio_data_over_sim_f1={k: data_rates[k] / sim_f1[k] for k in data_rates},
@@ -172,9 +172,9 @@ fig, axs = plt.subplots(2, 2, figsize=(12, 8))
 bins = np.arange(0, 60, 1.5)
 for i, m in enumerate(MIDS):
     ax = axs[i // 2, i % 2]
-    ax.hist(data_amp[i] / PE, bins=bins, density=True, histtype='step', color='k', lw=1.5, label=f'data ({len(data_amp[i])})')
-    ax.hist(sim_amp[1.0][i] / PE, bins=bins, density=True, histtype='step', color='tab:blue', label='simulation f = 1')
-    ax.hist(sim_amp[fbest[i]][i] / PE, bins=bins, density=True, histtype='step', color='r', label=f'simulation f = {fbest[i]:.3f}')
+    ax.hist(data_amp[i] / PE[i], bins=bins, density=True, histtype='step', color='k', lw=1.5, label=f'data ({len(data_amp[i])})')
+    ax.hist(sim_amp[1.0][i] / PE[i], bins=bins, density=True, histtype='step', color='tab:blue', label='simulation f = 1')
+    ax.hist(sim_amp[fbest[i]][i] / PE[i], bins=bins, density=True, histtype='step', color='r', label=f'simulation f = {fbest[i]:.3f}')
     ax.set_title(f'MID{m}: cluster charge, module-pair events'); ax.set_xlabel('p.e. (1,628 ADCxsample)'); ax.legend(fontsize=8)
 fig.tight_layout(); fig.savefig(OUT / 'amplitude_data_vs_sim.png', dpi=120)
 print(json.dumps(dict(f={k: (v['f'], [round(x, 3) for x in v['boot_16_84']], round(v['data_median_pe'], 1), round(v['sim_median_pe_f1'], 1))

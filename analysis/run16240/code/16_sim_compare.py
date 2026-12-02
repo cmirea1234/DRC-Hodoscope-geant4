@@ -22,7 +22,7 @@ import json
 import numpy as np
 import uproot
 from pathlib import Path
-from config import WAVE, RESULTS, MIDS, NEV, PED, SIG, NO_FIBRE, RUN, EVENT_CSV, REPO, CALIB
+from config import WAVE, RESULTS, MIDS, NEV, PED, SIG, NO_FIBRE, RUN, EVENT_CSV, REPO, CALIB, PE_PLANE
 
 OUT = RESULTS / '16_sim_compare'
 OUT.mkdir(parents=True, exist_ok=True)
@@ -31,7 +31,7 @@ CAMPAIGNS = {'main': ['run16240_muons_uniform_5000_20261113', 'run16240_muons_un
 CMAP = json.loads((CALIB / 'RUN16240_CHANNEL_MAP.json').read_text())
 K = 20
 NOISE = {'A': (560, 700), 'B': (700, 840), 'C': (840, 980)}
-PE = 1628.0
+PE = np.array(PE_PLANE)   # per plane, step 62 (was 1628.0)
 rng = np.random.default_rng(16240016)
 
 # ---------------- data side ----------------
@@ -53,9 +53,9 @@ for i, m in enumerate(MIDS):
     for k, (lo, hi) in NOISE.items():
         QN[k][:, i] = y[..., lo:hi].sum(-1)
     peak = y[..., SIG[0]:SIG[1]].max(-1)
-    big = (QS[:, i] > 10 * PE) & USE[i][None]
+    big = (QS[:, i] > 10 * PE[i]) & USE[i][None]
     R[i] = np.median(QS[:, i][big] / peak[big])
-noise_pool = np.concatenate([QN[k][~(((QN[k] > 2 * PE) & USE).any(2).sum(1) >= 2)] for k in NOISE])   # particles removed
+noise_pool = np.concatenate([QN[k][~(((QN[k] > 2 * PE[None, :, None]) & USE).any(2).sum(1) >= 2)] for k in NOISE])   # particles removed
 
 cm = list(csv.DictReader(open(CALIB / 'channel_map.csv')))
 rf = np.array([int(r['round_fibre_1_based']) for r in cm])

@@ -10,14 +10,14 @@ import json
 from pathlib import Path
 import numpy as np
 import uproot
-from config import WAVE, RESULTS, MIDS, NEV, PED, SIG, EVENT_CSV, RUN, REPO, CALIB
+from config import WAVE, RESULTS, MIDS, NEV, PED, SIG, EVENT_CSV, RUN, REPO, CALIB, PE_PLANE
 
 CAMPAIGNS = ['run16240_muons_uniform_5000_20261113', 'run16240_muons_uniform_500_20261113']
 CMAP = json.loads((CALIB / 'RUN16240_CHANNEL_MAP.json').read_text())
 MAP = dict(sim_plane=(1, 0, 3, 2), mirror=(False, True, False, True))
 SIM_AXIS = ('x', 'y', 'x', 'y')   # coordinate measured by data plane MID3, MID13, MID5, MID7 (sim 'H1Y' measures x)
 NOISE = {'A': (560, 700), 'B': (700, 840), 'C': (840, 980)}
-PE = 1628.0
+PE = np.array(PE_PLANE)   # per plane, step 62 (was 1628.0)
 
 
 def criterion():
@@ -42,9 +42,9 @@ def load_data(USE):
         for k, (lo, hi) in NOISE.items():
             QN[k][:, i] = y[..., lo:hi].sum(-1)
         peak = y[..., SIG[0]:SIG[1]].max(-1)
-        big = (QS[:, i] > 10 * PE) & USE[i][None]
+        big = (QS[:, i] > 10 * PE[i]) & USE[i][None]
         R[i] = np.median(QS[:, i][big] / peak[big])
-    noise_pool = np.concatenate([QN[k][~(((QN[k] > 2 * PE) & USE).any(2).sum(1) >= 2)] for k in NOISE])
+    noise_pool = np.concatenate([QN[k][~(((QN[k] > 2 * PE[None, :, None]) & USE).any(2).sum(1) >= 2)] for k in NOISE])
     return QS, pmt, R, noise_pool
 
 

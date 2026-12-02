@@ -3,41 +3,41 @@
  "n_data": 1344,
  "sim": {
   "H1": {
-   "value": 10.3,
+   "value": 10.2,
    "err": 0.4
   },
   "H2": {
-   "value": 13.7,
+   "value": 14.5,
    "err": 0.5
   },
   "four": {
-   "value": 5.1,
+   "value": 5.4,
    "err": 0.3
   },
   "none": {
-   "value": 24.6,
+   "value": 24.4,
    "err": 0.6
   },
   "plane_MID3": {
-   "value": 27.2,
+   "value": 26.9,
    "err": 0.6
   },
   "plane_MID13": {
-   "value": 37.9,
+   "value": 37.7,
    "err": 0.7
   },
   "plane_MID5": {
-   "value": 53.3,
+   "value": 54.4,
    "err": 0.7
   },
   "plane_MID7": {
-   "value": 26.1,
+   "value": 27.0,
    "err": 0.6
   }
  },
  "data": {
   "H1": {
-   "value": 8.7,
+   "value": 8.6,
    "err": 0.8
   },
   "H2": {
@@ -49,19 +49,19 @@
    "err": 0.6
   },
   "none": {
-   "value": 32.3,
+   "value": 32.2,
    "err": 1.3
   },
   "plane_MID3": {
-   "value": 22.9,
+   "value": 23.0,
    "err": 1.1
   },
   "plane_MID13": {
-   "value": 25.2,
+   "value": 25.1,
    "err": 1.2
   },
   "plane_MID5": {
-   "value": 48.0,
+   "value": 47.8,
    "err": 1.4
   },
   "plane_MID7": {
@@ -71,47 +71,47 @@
  },
  "patterns": {
   "none": {
-   "sim": 24.6,
-   "data": 32.3
+   "sim": 24.4,
+   "data": 32.2
   },
   "MID3": {
-   "sim": 2.8,
-   "data": 2.5
+   "sim": 2.5,
+   "data": 2.6
   },
   "MID13": {
-   "sim": 6.0,
-   "data": 1.5
+   "sim": 5.5,
+   "data": 1.6
   },
   "MID3+MID13": {
-   "sim": 0.8,
+   "sim": 0.7,
    "data": 0.7
   },
   "MID5": {
-   "sim": 18.3,
+   "sim": 18.8,
    "data": 16.1
   },
   "MID3+MID5": {
-   "sim": 13.2,
-   "data": 10.7
+   "sim": 13.4,
+   "data": 10.9
   },
   "MID13+MID5": {
-   "sim": 4.9,
-   "data": 2.5
+   "sim": 4.7,
+   "data": 2.4
   },
   "MID3+MID13+MID5": {
-   "sim": 3.2,
-   "data": 1.9
+   "sim": 2.9,
+   "data": 1.8
   },
   "MID7": {
    "sim": 1.4,
-   "data": 9.8
+   "data": 9.9
   },
   "MID3+MID7": {
    "sim": 0.2,
    "data": 0.2
   },
   "MID13+MID7": {
-   "sim": 9.6,
+   "sim": 9.7,
    "data": 4.4
   },
   "MID3+MID13+MID7": {
@@ -120,18 +120,18 @@
   },
   "MID5+MID7": {
    "sim": 0.9,
-   "data": 2.3
+   "data": 2.2
   },
   "MID3+MID5+MID7": {
    "sim": 0.6,
    "data": 0.7
   },
   "MID13+MID5+MID7": {
-   "sim": 7.1,
+   "sim": 7.5,
    "data": 8.2
   },
   "MID3+MID13+MID5+MID7": {
-   "sim": 5.1,
+   "sim": 5.4,
    "data": 5.5
   }
  },
