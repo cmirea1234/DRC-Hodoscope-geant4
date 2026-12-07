@@ -68,7 +68,8 @@ assert sx >= 0. and sy >= 0.
 profile_src = None
 if a.beam_profile == 'wc':
     profile_src = BASE/f'data/beamtest/wc_profile/E{a.energy_gev:g}GeV.txt'
-    assert profile_src.exists(), f'missing {profile_src}'
+    assert profile_src.exists(), (f'missing {profile_src}: the WC profiles are not in the repository; make them with '
+                                  'analysis/kek2026_beam_profile/make_wc_profile_files.py (needs the KEK 2026 WC data), or use --beam-profile gaussian')
     sx = sy = 0.
 
 assert 20. <= a.hodo_spacing_mm <= 150. and 20. <= a.trigger_gap_mm <= 100.

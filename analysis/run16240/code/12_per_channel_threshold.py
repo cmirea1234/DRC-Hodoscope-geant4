@@ -56,9 +56,16 @@ for r in csv.DictReader(open(EVENT_CSV)):
 use = np.ones((4, 32), bool)
 for i, m in enumerate(MIDS):
     use[i, list(NO_FIBRE.get(m, ())) + list(DEAD.get(m, ()))] = False
-old = np.zeros((4, 32))
-for r in csv.DictReader(open(RESULTS / '03_threshold_scan_and_final/final_channel_thresholds.csv')):
-    old[MIDS.index(int(r['mid'])), int(r['channel'])] = float(r['threshold'])
+# Optional comparison with the previous mu + 6.65 sigma thresholds (step 3 output, not in the repository).
+# The new thresholds below do not depend on it; without the file the comparison is skipped.
+OLD_CSV = RESULTS / '03_threshold_scan_and_final/final_channel_thresholds.csv'
+old = None
+if OLD_CSV.exists():
+    old = np.zeros((4, 32))
+    for r in csv.DictReader(open(OLD_CSV)):
+        old[MIDS.index(int(r['mid'])), int(r['channel'])] = float(r['threshold'])
+else:
+    print(f'note: {OLD_CSV} not found - skipping the comparison with the old mu + 6.65 sigma thresholds')
 
 
 def plane_hits(q, T):
@@ -121,7 +128,7 @@ T = thresholds(NOISE, p)
 with open(OUT / 'p_scan.csv', 'w', newline='') as fh:
     w = csv.DictWriter(fh, fieldnames=list(scan[0])); w.writeheader(); w.writerows(scan)
 
-old_fake = {k: (plane_hits(clean[k], old)[clean_pmt[k]].mean(0) * 100).tolist() for k in NOISE}
+old_fake = {k: (plane_hits(clean[k], old)[clean_pmt[k]].mean(0) * 100).tolist() for k in NOISE} if old is not None else None
 TE = endpoint(NOISE)
 fe = heldout_fake_of(endpoint)
 summary = dict(
@@ -137,9 +144,10 @@ summary = dict(
                   fake_heldout_plane_mean_pct=float(fe.mean()),
                   fake_heldout_by_plane_pct={f'MID{m}': float(fe[i]) for i, m in enumerate(MIDS)},
                   rates=rates(TE)),
-    old_mu_6p65_sigma=dict(rates=rates(old), actual_fake_by_window_pct=old_fake,
-                           actual_fake_mean_pct=float(np.mean([np.mean(v) for v in old_fake.values()])),
-                           note='03_sigma_scan reported 2 % using off-window-fitted mu/sigma, not the applied thresholds'),
+    old_mu_6p65_sigma=(dict(rates=rates(old), actual_fake_by_window_pct=old_fake,
+                            actual_fake_mean_pct=float(np.mean([np.mean(v) for v in old_fake.values()])),
+                            note='03_sigma_scan reported 2 % using off-window-fitted mu/sigma, not the applied thresholds')
+                       if old is not None else 'skipped: step-3 threshold file not available'),
     events='PMT-selected 1,344', excluded=dict(dead=DEAD, no_fibre=NO_FIBRE))
 (OUT / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
 
@@ -151,8 +159,7 @@ with open(OUT / 'channel_thresholds.csv', 'w', newline='') as fh:
     for i, m in enumerate(MIDS):
         for c in range(32):
             w.writerow([m, c, int(use[i, c]), round(T[i, c], 1), round(T[i, c] / PE[i], 3), round(TE[i, c], 1),
-                        round(TE[i, c] / PE[i], 3), round(old[i, c], 1),
-                        round(old[i, c] / PE[i], 3), *[int((clean[k][:, i, c] > T[i, c]).sum()) for k in NOISE],
+                        round(TE[i, c] / PE[i], 3), *((round(old[i, c], 1), round(old[i, c] / PE[i], 3)) if old is not None else ('', '')), *[int((clean[k][:, i, c] > T[i, c]).sum()) for k in NOISE],
                         int((Q['S'][pmt, i, c] > T[i, c]).sum()), int((Q['S'][pmt, i, c] > TE[i, c]).sum())])
 
 # ---- per-channel intADC histograms: signal window, noise windows, the three thresholds ----
@@ -173,7 +180,8 @@ for i, m in enumerate(MIDS):
                     alpha=.35, color='tab:blue', label='noise windows A/B/C, particles removed (scaled)')
             ax.axvline(T[i, c], color='r', lw=1.5, label=f'quantile p={100 * p:.2f}%')
             ax.axvline(TE[i, c], color='m', lw=1.5, ls='-.', label='noise endpoint (max)')
-            ax.axvline(old[i, c], color='orange', ls='--', lw=1, label='old mu+6.65 sigma')
+            if old is not None:
+                ax.axvline(old[i, c], color='orange', ls='--', lw=1, label='old mu+6.65 sigma')
             for k in range(1, 6):
                 ax.axvline(k * PE[i], color='g', ls=':', lw=.6)
             ax.set_yscale('log'); ax.set_ylim(.5, 2000)
@@ -196,5 +204,5 @@ with open(OUT / 'event_decisions.csv', 'w', newline='') as fh:
         w.writerow([e, int(pmt[e]), *map(int, h[e]), int(h1), int(h2), int(h1 & h2), *map(int, he[e])])
 print(json.dumps(dict(p_pct=100 * p, fake=chosen['fake_heldout_plane_mean_pct'],
                       new={k: round(v['pct'], 1) for k, v in summary['new'].items()},
-                      old={k: round(v['pct'], 1) for k, v in summary['old_mu_6p65_sigma']['rates'].items()},
-                      old_actual_fake=summary['old_mu_6p65_sigma']['actual_fake_mean_pct']), indent=1))
+                      **(dict(old={k: round(v['pct'], 1) for k, v in summary['old_mu_6p65_sigma']['rates'].items()},
+                              old_actual_fake=summary['old_mu_6p65_sigma']['actual_fake_mean_pct']) if old is not None else {})), indent=1))
