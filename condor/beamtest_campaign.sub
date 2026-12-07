@@ -1,0 +1,22 @@
+# Beam-test campaign: e- Gaussian beam per energy (sigma from data/beamtest/kek2026_wc_beam_sigma.csv).
+# Usage: condor_submit CAMPAIGN=/abs/runs/<name> BUILD=/abs/runs/beamtest_smoke/job_<id> LIST=/abs/<list> condor/beamtest_campaign.sub
+#   optional EXTRA="--beam-profile wc" (extra run_beamtest.py options)
+#   LIST lines: "<energy_gev> <seed>", one task each; every task runs TARGET T1&T2 coincidences (default 100).
+universe = vanilla
+executable = scripts/beamtest_task.sh
+arguments = $(CAMPAIGN) $(seed) $(TARGET:100) $(BUILD) $(energy) $(ClusterId) $(ProcId) $(EXTRA:)
+initialdir = .
+should_transfer_files = NO
+getenv = False
+request_cpus = 1
+request_memory = 4 GB
+request_disk = 2 GB
+requirements = (OpSysAndVer == "AlmaLinux9") && (TARGET.FileSystemDomain == "knu.ac.kr")
+log = $(CAMPAIGN)/condor.$(ClusterId).log
+output = $(CAMPAIGN)/logs/condor.$(ClusterId).$(ProcId).out
+error = $(CAMPAIGN)/logs/condor.$(ClusterId).$(ProcId).err
+notification = Never
+periodic_hold = (JobStatus == 2) && ((CurrentTime - JobCurrentStartExecutingDate) > 21600)
+periodic_hold_reason = "Beamtest task exceeded 6 hours; inspect before retry"
+on_exit_hold = (ExitBySignal == True) || (ExitCode != 0)
+queue energy, seed from $(LIST)

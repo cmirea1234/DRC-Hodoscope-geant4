@@ -20,7 +20,8 @@ from config import WAVE, RESULTS, MIDS, NEV, PED, SIG, EVENT_CSV, REPO, CALIB, P
 
 OUT = RESULTS / '17_light_yield_f'
 OUT.mkdir(parents=True, exist_ok=True)
-CAMPAIGNS = ['run16240_muons_uniform_5000_20261113', 'run16240_muons_uniform_500_20261113']
+# 2026-12-07: final geometry (fibre shift 20 mm); was the 2026-11-13 geometry (muons_uniform_5000/500). See Run 16240 README step 67.
+CAMPAIGNS = ['run16240_fibre_shift20_20261201']
 CMAP = json.loads((CALIB / 'RUN16240_CHANNEL_MAP.json').read_text())
 MAP = dict(sim_plane=(1, 0, 3, 2), mirror=(False, True, False, True))      # step 16 'swapped'
 NOISE = {'A': (560, 700), 'B': (700, 840), 'C': (840, 980)}

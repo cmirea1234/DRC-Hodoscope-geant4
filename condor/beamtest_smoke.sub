@@ -1,0 +1,19 @@
+# Build hodoscope-beamtest + one 3 GeV e- job (20 T1&T2, seed 270312003).
+universe = vanilla
+executable = scripts/beamtest_smoke.sh
+arguments = $(ClusterId) $(ProcId)
+initialdir = .
+should_transfer_files = NO
+getenv = False
+request_cpus = 2
+request_memory = 4 GB
+request_disk = 2 GB
+requirements = (OpSysAndVer == "AlmaLinux9") && (TARGET.FileSystemDomain == "knu.ac.kr")
+log = runs/beamtest_smoke/condor.$(ClusterId).log
+output = runs/beamtest_smoke/condor.$(ClusterId).$(ProcId).out
+error = runs/beamtest_smoke/condor.$(ClusterId).$(ProcId).err
+notification = Never
+periodic_hold = (JobStatus == 2) && ((CurrentTime - JobCurrentStartExecutingDate) > 10800)
+periodic_hold_reason = "Beamtest smoke exceeded three hours; inspect before retry"
+on_exit_hold = (ExitBySignal == True) || (ExitCode != 0)
+queue 1

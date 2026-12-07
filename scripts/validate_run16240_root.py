@@ -41,7 +41,8 @@ try:
         n = int(sel.sum())
         assert n == state['target'] and np.array_equal(e['event'], np.arange(len(sel)))
         assert np.array_equal(e['accepted_t1t2_cumulative'], np.cumsum(sel))
-        assert np.all(e['primary_z_mm'] == (2000 if state.get('use_building') else 150))   # building: source at z = 2 m
+        z_src = state.get('beam_source_z_mm') or (2000 if state.get('use_building') else 150)   # building: source at z = 2 m
+        assert np.allclose(e['primary_z_mm'], z_src, rtol=0, atol=1e-9)   # beam test: beam generation plane
         for key in ['measured_noise_enabled', 'waveform_digitization_enabled', 'scintillation_yield_scale',
                     'pde_scale', 'coupling_efficiency']:
             assert np.all(e[key] == 1), key
