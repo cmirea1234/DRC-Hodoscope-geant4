@@ -326,7 +326,7 @@ target_link_libraries(hodoscope-run16240 PRIVATE ${Geant4_LIBRARIES})
         round_daq_of_local=[(2*(k//16)+(k % 16) % 2)*8 + (k % 16)//2 for k in range(32)],
         square_daq_of_local=sq, square_physical_locals=29,
         square_locals_moved_from_legacy=moved,
-        note='local channel = fibre index (0-based); DAQ channel 0-based; MID3/13 X/Y assignment provisional')
+        note='local channel = fibre index (0-based); DAQ channel 0-based; MID3/13 X/Y assignment provisional. WARNING: planes{} are the Geant4 build labels and are WRONG for the data; real assignment (data MID3/13/5/7 <- sim plane 1/0/3/2, MID13 and MID7 mirrored) is code/simdata.py MAP, see OVERVIEW_KO.md')
     (root/'RUN16240_CHANNEL_MAP.json').write_text(json.dumps(channel_map, indent=2)+'\n')
     files = sorted(f for f in root.rglob('*') if f.is_file())
     (root/'SOURCE.json').write_text(json.dumps(dict(

@@ -1,6 +1,6 @@
 """Step 14. Fibre order of each plane from the data alone (plus the measured trigger layout for the absolute sign).
 
-Hits = step 12 per-channel thresholds, PMT-selected 1,344 events. Fibre numbers from results/00_channel_map.
+Hits = step 12 per-channel thresholds, PMT-selected 1,344 events. Fibre numbers from calibration/channel_map.csv.
 
   1. Within-plane map: hits of one event must sit next to each other along the plane.
      Compared with the same number of hits placed on random channels.
@@ -9,18 +9,19 @@ Hits = step 12 per-channel thresholds, PMT-selected 1,344 events. Fibre numbers 
      positive correlation in physical coordinates, so a negative sign means opposite numbering directions.
   4. Absolute direction: the trigger bars are offset to -25 mm (T1 in x, T2 in y), so the +x / +y edge of every
      plane is depleted. The depleted end of the occupancy profile marks the + side.
-Output: results/14_channel_order/summary.json, fibre_position.csv, occupancy_by_position.csv
+Output: results/14_channel_order/summary.json, occupancy_by_position.csv
 """
 import collections
 import csv
 import json
 import numpy as np
-from config import WAVE, RESULTS, MIDS, NEV, PED, SIG, RUN, CALIB
+from inputs import read_wave
+from config import RESULTS, MIDS, PED, SIG, CALIB, TRIGGER_CSV
 
 OUT = RESULTS / '14_channel_order'
 OUT.mkdir(parents=True, exist_ok=True)
 rng = np.random.default_rng(20261116)
-trig = list(csv.DictReader(open(RUN / 'results/06_pmt_quality/trigger_events.csv')))
+trig = list(csv.DictReader(open(TRIGGER_CSV)))
 sel = np.array([r['trigger_selected'] == '1' for r in trig])
 thr = {(int(r['mid']), int(r['channel'])): (float(r['threshold']), r['used_in_plane'] == '1')
        for r in csv.DictReader(open(RESULTS / '12_per_channel_threshold/channel_thresholds.csv'))}
@@ -31,7 +32,7 @@ KIND = {3: 'round', 13: 'round', 5: 'square', 7: 'square'}
 
 H, Q = {}, {}
 for m in MIDS:
-    r = np.concatenate([np.fromfile(f, 'u1').reshape(-1, 65536) for f in sorted((WAVE / f'Run_16240_Wave_MID_{m}').glob('*.dat'))])
+    r = read_wave(m)
     a = r[:, 64:].copy().view('<u2').reshape(-1, 1023, 32).transpose(0, 2, 1).astype(np.float64)
     Q[m] = (a[..., PED[0]:PED[1]].mean(-1)[..., None] - a)[..., SIG[0]:SIG[1]].sum(-1)
     t = np.array([thr[(m, c)][0] for c in range(32)]); u = np.array([thr[(m, c)][1] for c in range(32)])

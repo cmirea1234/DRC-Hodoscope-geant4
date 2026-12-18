@@ -14,64 +14,21 @@ Output: results/17_light_yield_f/summary.json, f_scan.csv, amplitude_MID*.png
 import csv
 import json
 import numpy as np
-import uproot
-from pathlib import Path
-from config import WAVE, RESULTS, MIDS, NEV, PED, SIG, EVENT_CSV, REPO, CALIB, PE_PLANE
+from config import RESULTS, MIDS, SIM_CAMPAIGNS
+from simdata import calibration, load_data, load_local, to_daq, MAP, PE
 
 OUT = RESULTS / '17_light_yield_f'
 OUT.mkdir(parents=True, exist_ok=True)
-CAMPAIGNS = ['run16240_muons_uniform_5000_20261113', 'run16240_muons_uniform_500_20261113']
-CMAP = json.loads((CALIB / 'RUN16240_CHANNEL_MAP.json').read_text())
-MAP = dict(sim_plane=(1, 0, 3, 2), mirror=(False, True, False, True))      # step 16 'swapped'
-NOISE = {'A': (560, 700), 'B': (700, 840), 'C': (840, 980)}
-PE = np.array(PE_PLANE)   # per plane, step 62 (was 1628.0)
+# 2026-12-07: final geometry (fibre shift 20 mm) -> f = 0.725 / 0.75 / 0.50 / 0.40. The 2026-11-13 geometry gave
+# 0.60 / 0.575 / 0.45 / 0.325; f belongs to the geometry it was fitted with (step 67).
 F = np.round(np.arange(0.25, 1.0001, 0.025), 3)   # thinning only: f <= 1
 K = 4
 rng = np.random.default_rng(16240017)
 
-TH = {(int(r['mid']), int(r['channel'])): r for r in csv.DictReader(open(RESULTS / '12_per_channel_threshold/channel_thresholds.csv'))}
-T = np.array([[float(TH[(m, c)]['threshold']) for c in range(32)] for m in MIDS])
-USE = np.array([[TH[(m, c)]['used_in_plane'] == '1' for c in range(32)] for m in MIDS])
-SPE = np.array([json.loads((RESULTS / '15_dark_count_gain/summary.json').read_text())['planes'][f'MID{m}']['spe_amplitude_adc'] for m in MIDS])
-pmt = np.zeros(NEV, bool)
-for r in csv.DictReader(open(EVENT_CSV)):
-    pmt[int(r['event'])] = r['PMT_selected'] == '1'
-
-QS = np.zeros((NEV, 4, 32)); QN = {k: np.zeros((NEV, 4, 32)) for k in NOISE}; R = np.zeros(4)
-for i, m in enumerate(MIDS):
-    raw = np.concatenate([np.fromfile(f, 'u1').reshape(-1, 65536) for f in sorted((WAVE / f'Run_16240_Wave_MID_{m}').glob('*.dat'))])
-    a = raw[:, 64:].copy().view('<u2').reshape(-1, 1023, 32).transpose(0, 2, 1).astype(np.float64)
-    y = a[..., PED[0]:PED[1]].mean(-1)[..., None] - a
-    QS[:, i] = y[..., SIG[0]:SIG[1]].sum(-1)
-    for k, (lo, hi) in NOISE.items():
-        QN[k][:, i] = y[..., lo:hi].sum(-1)
-    peak = y[..., SIG[0]:SIG[1]].max(-1)
-    big = (QS[:, i] > 10 * PE[i]) & USE[i][None]
-    R[i] = np.median(QS[:, i][big] / peak[big])
-noise_pool = np.concatenate([QN[k][~(((QN[k] > 2 * PE[None, :, None]) & USE).any(2).sum(1) >= 2)] for k in NOISE])
-
-
-def daq_of_local(sp, mirror):
-    if sp < 2:
-        b = CMAP['round_daq_of_local']; return [b[31 - k] for k in range(32)] if mirror else list(b)
-    b = CMAP['square_daq_of_local']; return [b[28 - k] if k < 29 else b[k] for k in range(32)] if mirror else list(b)
-
-
-P, G = [], []
-for c in CAMPAIGNS:
-    for job in sorted((REPO / 'runs' / c).glob('task_*')):
-        v = job / 'VALIDATION.json'
-        if not (v.exists() and json.loads(v.read_text()).get('status') == 'PASS'):
-            continue
-        with uproot.open(job / 'result.root') as f:
-            ch = f['channels'].arrays(['event', 'plane', 'local_channel', 'noiseless_adc', 'gain_adc_per_pe'], library='np')
-        o = np.lexsort((ch['local_channel'], ch['plane'], ch['event'])); n = len(o) // 128
-        P.append(ch['noiseless_adc'][o].reshape(n, 4, 32)); G.append(ch['gain_adc_per_pe'][o].reshape(n, 4, 32)[0])
-Pl, Gl = np.concatenate(P), np.mean(G, 0)
-Pd = np.zeros_like(Pl); Gd = np.ones((4, 32))
-for i in range(4):
-    sp = MAP['sim_plane'][i]; d = daq_of_local(sp, MAP['mirror'][i])
-    Pd[:, i, d] = Pl[:, sp, :]; Gd[i, d] = Gl[sp, :]
+T, USE, SPE = calibration()
+QS, pmt, R, noise_pool = load_data(USE)
+Pl, Gl, _ = load_local(SIM_CAMPAIGNS)
+Pd, Gd = to_daq(Pl, Gl, MAP)
 NSIM = len(Pd)
 Q0 = Pd * (SPE[:, None] / Gd * R[:, None])[None]          # data-like signal Q, f = 1
 NPE = np.rint(Pd / Gd[None]).astype(np.int64)                # p.e. per channel

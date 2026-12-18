@@ -2,12 +2,15 @@
 40-d mm; bend start and SiPM move with it, crossing region fixed). Otherwise identical to step 56
 (trigger 80 mm, fibre 160 mm straight-line fan-out, G4_Galactic).
 Per shift: rates vs data, 16 patterns, and per-plane split by active-region crossing (as step 58).
+Only campaigns with validated tasks are compared. All use the same step 17 light fractions.
 Output: results/59_fibre_shift/summary.json
 """
 import json
+import sys
 import numpy as np
 import simdata
-from config import RESULTS
+from config import REPO, RESULTS
+from inputs import campaign_jobs
 from simdata import criterion, load_data, load_sim, sim_q
 
 OUT = RESULTS / '59_fibre_shift'
@@ -16,8 +19,15 @@ NAMES = ['MID3', 'MID13', 'MID5', 'MID7']
 BR = ['h1y', 'h1x', 'h2y', 'h2x']                     # simdata.MAP: MID3<-h1y, MID13<-h1x, MID5<-h2y, MID7<-h2x
 W = 1 << np.arange(4)
 K = 20
-CAMP = {0: 'run16240_full_straight_20261130', 10: 'run16240_fibre_shift10_20261201',
-        20: 'run16240_fibre_shift20_20261201', 25: 'run16240_fibre_shift25_20261201', 30: 'run16240_fibre_shift30_20261201'}
+SHIFTS = {0: 'run16240_full_straight_20261130', 10: 'run16240_fibre_shift10_20261201',
+          20: 'run16240_fibre_shift20_20261201', 25: 'run16240_fibre_shift25_20261201', 30: 'run16240_fibre_shift30_20261201'}
+CAMP = {d: c for d, c in SHIFTS.items() if campaign_jobs(c, required=False)}
+if not CAMP:
+    raise SystemExit(f"No PASS tasks under {REPO / 'runs'} for any of {', '.join(SHIFTS.values())}. "
+                     "Set DRC_REPO to the repository containing the validated campaigns.")
+for d, c in SHIFTS.items():
+    if d not in CAMP:
+        print(f'Skipping {d} mm ({c}): no PASS tasks.', file=sys.stderr)
 
 T, USE, SPE, F = criterion()
 QS, pmt, R, noise_pool = load_data(USE)
@@ -37,9 +47,7 @@ def agg(v, cnt):
 
 
 out = dict(n_data=nd, data=agg(dpat, nd), shifts={})
-import glob
-CAMP = {d: c for d, c in CAMP.items()
-        if any('"PASS"' in open(v).read() for v in glob.glob(f'{simdata.REPO}/runs/{c}/task_*/VALIDATION.json'))}
+data_patterns = {label(k): round(100 * float(dpat[k]), 1) for k in range(16)}
 for d, camp in CAMP.items():
     simdata.CAMPAIGNS = [camp]
     rng = np.random.default_rng(16240059)
@@ -57,7 +65,7 @@ for d, camp in CAMP.items():
         split[nm] = dict(active_crossed=round(100 * a.mean(), 1), from_active=round(100 * (hit[:, i] * a).mean(), 1),
                          from_outside=round(100 * (hit[:, i] * ~a).mean(), 1))
     out['shifts'][d] = dict(campaign=camp, n_sim=n, sim=agg(spat, n), split=split,
-                            patterns={label(k): dict(sim=round(100 * float(spat[k]), 1), data=round(100 * float(dpat[k]), 1)) for k in range(16)})
+                            patterns={label(k): dict(sim=round(100 * float(spat[k]), 1), data=data_patterns[label(k)]) for k in range(16)})
 
 (OUT / 'summary.json').write_text(json.dumps(out, indent=1) + '\n')
 keys = ['none', 'H1', 'H2', 'four'] + [f'plane_{x}' for x in NAMES]
@@ -68,5 +76,5 @@ for k in keys:
 for nm in NAMES:
     print(f'{nm:6s} from outside active: ' + '  '.join(f'd={d}: {out["shifts"][d]["split"][nm]["from_outside"]}' for d in CAMP))
 for lab in ('MID7', 'MID13', 'MID13+MID7', 'MID5+MID7'):
-    print(f'{lab:12s}' + ''.join(f'{out["shifts"][d]["patterns"][lab]["sim"]:14.1f}' for d in CAMP) + f'{out["shifts"][0]["patterns"][lab]["data"]:14.1f}')
+    print(f'{lab:12s}' + ''.join(f'{out["shifts"][d]["patterns"][lab]["sim"]:14.1f}' for d in CAMP) + f'{data_patterns[lab]:14.1f}')
 print('n_sim', {d: out['shifts'][d]['n_sim'] for d in CAMP})

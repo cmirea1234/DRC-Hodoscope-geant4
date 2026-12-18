@@ -17,25 +17,25 @@ import numpy as np
 from scipy.ndimage import maximum_filter1d
 from scipy.optimize import curve_fit
 from scipy.signal import fftconvolve
-from config import WAVE, RESULTS, MIDS, PED, REPO
+from inputs import read_wave
+from config import RESULTS, MIDS, PED, RUNTIME
 
 warnings.filterwarnings('ignore')
 OUT = RESULTS / '15_dark_count_gain'
 OUT.mkdir(parents=True, exist_ok=True)
-RT = str(REPO / 'data/runtime') + '/'
-d = np.loadtxt(RT + 'single_pe_template_group1.csv', delimiter=',', skiprows=1)
+d = np.loadtxt(RUNTIME / 'single_pe_template_group1.csv', delimiter=',', skiprows=1)
 t, tpl = d[:, 0], d[:, 1]
 k = tpl[(t >= -12) & (t <= 24)]
 k0 = k - k.mean(); norm = (k0 * k0).sum(); pk = int(np.argmax(k))
 full = np.interp(np.arange(-60, 440) * 0.2, t, tpl)        # template on the sample grid, peak at index 60
 REG = (600, 980)
-table = np.loadtxt(RT + 'SiPM_channel_gain_vs_bias.dat')
+table = np.loadtxt(RUNTIME / 'SiPM_channel_gain_vs_bias.dat')
 board = {b: table[table[:, 0] == b][np.argsort(table[table[:, 0] == b][:, 1]), 2] for b in (1, 2, 3, 4)}
 rng = np.random.default_rng(20261116)
 
 
 def read(m):
-    r = np.concatenate([np.fromfile(f, 'u1').reshape(-1, 65536) for f in sorted((WAVE / f'Run_16240_Wave_MID_{m}').glob('*.dat'))])
+    r = read_wave(m)
     a = r[:, 64:].copy().view('<u2').reshape(-1, 1023, 32).transpose(0, 2, 1).astype(np.float32)
     return a[..., PED[0]:PED[1]].mean(-1)[..., None] - a
 

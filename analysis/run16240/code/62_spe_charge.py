@@ -23,12 +23,13 @@ import numpy as np
 from scipy.ndimage import maximum_filter1d
 from scipy.optimize import curve_fit
 from scipy.signal import fftconvolve
-from config import WAVE, RESULTS, MIDS, PED, SIG, REPO
+from inputs import read_wave
+from config import RESULTS, MIDS, PED, SIG, RUNTIME
 
 warnings.filterwarnings('ignore')
 OUT = RESULTS / '62_spe_charge'
 OUT.mkdir(parents=True, exist_ok=True)
-d = np.loadtxt(str(REPO / 'data/runtime') + '/single_pe_template_group1.csv', delimiter=',', skiprows=1)
+d = np.loadtxt(RUNTIME / 'single_pe_template_group1.csv', delimiter=',', skiprows=1)
 t, tpl = d[:, 0], d[:, 1]
 k = tpl[(t >= -12) & (t <= 24)]
 k0 = k - k.mean(); norm = (k0 * k0).sum(); pk = int(np.argmax(k))
@@ -38,7 +39,7 @@ S15 = json.loads((RESULTS / '15_dark_count_gain/summary.json').read_text())['pla
 
 
 def read(m):
-    r = np.concatenate([np.fromfile(f, 'u1').reshape(-1, 65536) for f in sorted((WAVE / f'Run_16240_Wave_MID_{m}').glob('*.dat'))])
+    r = read_wave(m)
     a = r[:, 64:].copy().view('<u2').reshape(-1, 1023, 32).transpose(0, 2, 1).astype(np.float32)
     return a[..., PED[0]:PED[1]].mean(-1)[..., None] - a
 

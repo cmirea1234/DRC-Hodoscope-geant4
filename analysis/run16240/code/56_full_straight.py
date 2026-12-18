@@ -1,6 +1,8 @@
-"""Step 56. Full simulation, user-confirmed geometry with straight-line fan-out (2026-11-30): trigger 10 x 80 x 5 mm, fibre
+"""Step 56. Optional unshifted reference (0 mm) with straight-line fan-out (2026-11-30): trigger 10 x 80 x 5 mm, fibre
 160 mm (100 mm straight ribbon, then 60 mm straight-line fan-out to the SiPM 4x8 grid, all planes spreading uniformly;
 H2 empty pixels DAQ CH7/15/20 unchanged), world G4_Galactic. Campaign run16240_full_straight_20261130.
+This comparison always uses the 0 mm campaign, independent of RUN16240_CAMPAIGNS.
+The light fractions are those of the configured step 17 summary, with no refit here.
 Output: results/56_full_straight/summary.json
 """
 import json

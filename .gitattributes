@@ -1,0 +1,5 @@
+# Preserve byte-for-byte checksums of the frozen source and calibration payload.
+* text=auto eol=lf
+*.csv -text
+*.dat -text
+*.patch -text

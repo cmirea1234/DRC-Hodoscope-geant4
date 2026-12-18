@@ -1,6 +1,8 @@
 {
   ".gitignore": "89e96e651dad65d34a580a10672860214282ff9f1c772b446cd566d9a693040f",
   "CMakeLists.txt": "a62adb68e266d3032e58f49cff206689116e7db9751f7f528fd5d58fa9b1f673",
+  "data/run16240/run16240_channel_noise.csv": "11a4b0fb877dd54ff6748346aaa91b270f6d50464543e69771d0b18584ab9e6d",
+  "data/run16240/run16240_thresholds.csv": "2b1bc8ca3a92c82cff779bb9f5ce2eb6744ed021a647ca9727485487948504f0",
   "data/runtime/SiPM_channel_gain_vs_bias.dat": "b47f4f2ccf00fb767f0e87c010f084b671269e346ae9c0b6955e60fe2097ef01",
   "data/runtime/channel_noise_summary.csv": "b473c6164f286b7961ce5df5e54be13f2b7d4fb870d66462b30b551278f48e54",
   "data/runtime/park_yewon_thresholds_mid13_mid15.csv": "03a9f15c3bcb4bd54e463e91d86eb19e27533f6dc6b0e1015b9614b93280dbc0",
@@ -9,6 +11,7 @@
   "data/runtime/single_pe_template_group2.csv": "96362502d58f343cc1e99dd71478883eef82bc14d100363bdedffec36da14419",
   "data/runtime/single_pe_template_group3.csv": "b641a970c2fd2349a436f62a39aac483af4765f7dddc9f34684a3086fb08b2b5",
   "data/runtime/single_pe_template_group4.csv": "fee6833031bb357fac45120a2db3d5509aff4b4fee5b9536e82a2815d72a179b",
+  "extensions/run16240/channel_map_source_20261112.csv": "3625a20bd3dfbf6af05a31ca7c583d4830c20fa8572aade10ea482fc0ffef8bf",
   "macros/original.mac": "8310aaf9d550ea5dbb984c5188810550c153f36fcdf37dcc980e9dbcb248aab6",
   "models/original/include/ActionInitialization.hh": "825b8e1691915fb340d07468ec51e588c45d171866be5b3ad6fc864bb9de69aa",
   "models/original/include/DetectorConstruction.hh": "85e4bd47da52df0cdcc929953387730c33b4c5b5a82f14aea42bfb5387c58214",
@@ -23,7 +26,8 @@
   "patches/G4UIparsing.cc.patch": "8204c457c14c8fed67f2a2d0a8d5db15f679367fcf6baeed468b73cf5fa2f522",
   "patches/G4Voxelizer.cc.patch": "e9876c674dffc667763525d5f51562be07f9b75efbe6abf1aa869ec491ff9957",
   "patches/manifest.json": "79b062cf6e8e43377484cf3e8ed045c1bdaa0c1f91f126cb4052d2e0e7fd680a",
-  "requirements-analysis.txt": "23ba1d3ed39655144aba65f3cb4dfb9348053fb364fa05c39821e981c1d0a213",
+  "requirements-analysis-tested.txt": "d4856d13066abdcad6ca38eeddc99ea8b59d08f19480dd9119c01696cea77695",
+  "requirements-analysis.txt": "13ece0b0c7f55e59c2cbfd2b0e8107a863c4f6eb6ae37aeea18f23f27d437af5",
   "scripts/validate_root.py": "f33a08d00678d8e0a400eb5367fd314df8c188af61b7ccec67c8ef91e506bbdc",
-  "scripts/verify_bundle.py": "8d7551d001a9db476cefc7939a628ac76acb270c5fddb8caaa6ed155c14bdf71"
+  "scripts/verify_bundle.py": "d5a3a267ec6033c9e9668a85c159ff1f1bef929ede0063e81719be520d466531"
 }

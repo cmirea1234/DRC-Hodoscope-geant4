@@ -99,5 +99,5 @@
     27,
     28
   ],
-  "note": "local channel = fibre index (0-based); DAQ channel 0-based; MID3/13 X/Y assignment provisional"
+  "note": "local channel = fibre index (0-based); DAQ channel 0-based; MID3/13 X/Y assignment provisional. WARNING: planes{} are the Geant4 build labels and are WRONG for the data; real assignment (data MID3/13/5/7 <- sim plane 1/0/3/2, MID13 and MID7 mirrored) is code/simdata.py MAP, see OVERVIEW_KO.md"
 }

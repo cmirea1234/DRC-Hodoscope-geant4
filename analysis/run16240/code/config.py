@@ -1,15 +1,25 @@
-"""Final analysis choices (agreed 2026-11-13). Every step imports these, so they live in one place."""
+"""Shared paths and calibration choices for the Run 16240 analysis."""
+import os
 from pathlib import Path
 
-import os as _os
 BASE = Path(__file__).resolve().parents[1]                     # analysis/run16240
-RESULTS = BASE / 'results'
+RESULTS = Path(os.environ.get('RUN16240_RESULTS', BASE / 'results')).expanduser()
 CALIB = BASE / 'calibration'                                   # channel map, PMT-selected events, p.e. scale
-# Server locations (KNU). Override with environment variables on another machine.
-RUN = Path(_os.environ.get('RUN16240_DIR', '/u/user/chjoung/Run_16240'))            # raw data and legacy inputs
-WAVE = Path(_os.environ.get('RUN16240_WAVE', str(RUN / 'data' / 'Run_16240_Wave')))  # raw DRS Wave files
-REPO = Path(_os.environ.get('DRC_REPO', str(BASE.parents[1])))                       # this repository (runs/ = Geant4 output)
+RUNTIME = BASE.parents[1] / 'data/runtime'                    # always use the version bundled with this code
+RUN = Path(os.environ.get('RUN16240_DIR', Path.home() / 'Run_16240')).expanduser()
+WAVE = Path(os.environ.get('RUN16240_WAVE', RUN / 'data' / 'Run_16240_Wave')).expanduser()
+REPO = Path(os.environ.get('DRC_REPO', BASE.parents[1])).expanduser()   # parent of runs/
+F_SUMMARY = Path(os.environ.get('RUN16240_F_SUMMARY', RESULTS / '17_light_yield_f/summary.json')).expanduser()
 EVENT_CSV = CALIB / 'pmt_selected_events.csv'                  # PMT_selected flag (1,344 of 1,599 triggers)
+TRIGGER_CSV = CALIB / 'trigger_events.csv'                     # trigger PMT CH1/CH5 peak, CFD, pedestal per trigger (1,599)
+# Geant4 campaign(s) under REPO/runs compared with the data: final geometry (trigger 80 mm, fibre 160 mm straight fan-out,
+# fibre shift 20 mm, G4_Galactic). Override with RUN16240_CAMPAIGNS=a,b.
+SIM_CAMPAIGNS = [name.strip() for name in os.environ.get(
+    'RUN16240_CAMPAIGNS', 'run16240_fibre_shift20_20261201').split(',')]
+if any(not name or name in ('.', '..') or '/' in name for name in SIM_CAMPAIGNS):
+    raise ValueError('RUN16240_CAMPAIGNS must contain comma-separated directory names under runs/')
+if len(set(SIM_CAMPAIGNS)) != len(SIM_CAMPAIGNS):
+    raise ValueError('Duplicate RUN16240_CAMPAIGNS would count the same events twice')
 
 MIDS = (3, 13, 5, 7)
 NEV = 1599

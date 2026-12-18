@@ -18,7 +18,6 @@ the meaning of N, changes with the window.
 Outputs (results/05_integration_window): window_scan.csv (all N), window_compare.csv (at fixed fake rate),
                                          window_compare.png, pulse_timing.png
 """
-from pathlib import Path
 import csv
 import numpy as np
 from scipy.optimize import curve_fit
@@ -26,13 +25,11 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
-BASE = Path(__file__).resolve().parents[1]
-from config import RUN, WAVE, EVENT_CSV
-OUT = BASE / 'results' / '05_integration_window'
-OUT.mkdir(exist_ok=True)
-MIDS = (3, 13, 5, 7)
-NEV = 1599
-NF = {5: [7, 15, 20], 7: [7, 15, 20]}
+from config import RUN, RESULTS, EVENT_CSV, MIDS, NEV, NO_FIBRE as NF
+from inputs import read_wave
+
+OUT = RESULTS / '05_integration_window'
+OUT.mkdir(parents=True, exist_ok=True)
 NSCAN = np.round(np.arange(2, 14.01, 0.25), 2)
 PED = {'mean_1_151': ('mean', 1, 151), 'median_1_151': ('median', 1, 151), 'median_1_211': ('median', 1, 211)}
 WIN = {'fixed_219_500': ('fixed', 219, 500), 'fixed_240_460': ('fixed', 240, 460), 'fixed_250_420': ('fixed', 250, 420),
@@ -49,9 +46,7 @@ for r in csv.DictReader(open(EVENT_CSV)):
 
 
 def read_mid(m):
-    r = np.concatenate([np.fromfile(f, 'u1').reshape(-1, 65536)
-                        for f in sorted((WAVE / f'Run_16240_Wave_MID_{m}').glob('*.dat'))])
-    assert np.array_equal(r[:, 7:11].copy().view('<u4').ravel(), np.arange(NEV))
+    r = read_wave(m)
     return r[:, 64:].copy().view('<u2').reshape(-1, 1023, 32).transpose(0, 2, 1).astype(np.float64)
 
 

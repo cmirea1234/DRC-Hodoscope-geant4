@@ -1,8 +1,8 @@
 # Run 16240 final-geometry campaign: trigger 10x80x5 mm, fibre 160 mm (100 mm straight + 60 mm straight-line fan-out), G4_Galactic.
-# Usage: condor_submit CAMPAIGN=/abs/path/runs/<name> BUILD=/abs/path/runs/run16240_smoke/job_<id> [FIBRE_SHIFT=20] condor/run16240_campaign.sub   (default shift 25 mm; 100 tasks x 50 T1&T2)
+# Usage: condor_submit CAMPAIGN=/abs/path/runs/<name> BUILD=/abs/path/runs/run16240_smoke/job_<id> [FIBRE_SHIFT=20] condor/run16240_campaign.sub   (default shift 20 mm = final geometry; 100 tasks x 50 T1&T2)
 universe = vanilla
 executable = scripts/run16240_task.sh
-arguments = $(CAMPAIGN) $(seed) 50 $(BUILD) $(ClusterId) $(ProcId) uniform_source_plane --trigger-extend-mm 20 --source-half-mm 170 --h1-bend-from-far-end-mm 100 --h2-bend-from-far-end-mm 100 --fanout-length-mm 60 --world-galactic --straight-fanout --fibre-shift-mm $(FIBRE_SHIFT:25)
+arguments = $(CAMPAIGN) $(seed) 50 $(BUILD) $(ClusterId) $(ProcId) uniform_source_plane --trigger-extend-mm 20 --source-half-mm 170 --h1-bend-from-far-end-mm 100 --h2-bend-from-far-end-mm 100 --fanout-length-mm 60 --world-galactic --straight-fanout --fibre-shift-mm $(FIBRE_SHIFT:20)
 initialdir = .
 should_transfer_files = NO
 getenv = False

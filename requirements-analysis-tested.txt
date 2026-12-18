@@ -1,4 +1,6 @@
-# Direct dependency versions used for KNU validation (Python 3.9.25).
-# This pins the two direct dependencies, not every transitive dependency.
+# Direct dependency versions for Python 3.9.25 on EL9.
+# Transitive dependencies are resolved by pip.
 numpy==2.0.2
 uproot==5.6.9
+scipy==1.13.1
+matplotlib==3.9.4

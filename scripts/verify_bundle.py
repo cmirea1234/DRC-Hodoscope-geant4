@@ -6,6 +6,8 @@ from pathlib import Path
 BASE=Path(__file__).resolve().parents[1]
 
 def verify():
+    if not __debug__:
+        raise RuntimeError('Run without -O or PYTHONOPTIMIZE to enable model validation')
     entries=json.loads((BASE/'PAYLOAD_SHA256.json').read_text())
     for relative,expected in entries.items():
         p=BASE/relative

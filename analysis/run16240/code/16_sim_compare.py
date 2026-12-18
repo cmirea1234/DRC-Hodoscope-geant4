@@ -20,18 +20,13 @@ import collections
 import csv
 import json
 import numpy as np
-import uproot
-from pathlib import Path
-from config import WAVE, RESULTS, MIDS, NEV, PED, SIG, NO_FIBRE, RUN, EVENT_CSV, REPO, CALIB, PE_PLANE
+from config import RESULTS, MIDS, CALIB, SIM_CAMPAIGNS
+from simdata import MAP, load_data, load_local, to_daq
 
 OUT = RESULTS / '16_sim_compare'
 OUT.mkdir(parents=True, exist_ok=True)
-CAMPAIGNS = {'main': ['run16240_muons_uniform_5000_20261113', 'run16240_muons_uniform_500_20261113'],
-             'measured_length': ['run16240_muons_uniform_len170_20261116']}
-CMAP = json.loads((CALIB / 'RUN16240_CHANNEL_MAP.json').read_text())
+CAMPAIGNS = {'main': list(SIM_CAMPAIGNS)}   # was the 2026-11-13 geometry plus a 170 mm fibre-length variant
 K = 20
-NOISE = {'A': (560, 700), 'B': (700, 840), 'C': (840, 980)}
-PE = np.array(PE_PLANE)   # per plane, step 62 (was 1628.0)
 rng = np.random.default_rng(16240016)
 
 # ---------------- data side ----------------
@@ -40,22 +35,7 @@ T = {'quantile': np.array([[float(TH[(m, c)]['threshold']) for c in range(32)] f
      'endpoint': np.array([[float(TH[(m, c)]['endpoint_threshold']) for c in range(32)] for m in MIDS])}
 USE = np.array([[TH[(m, c)]['used_in_plane'] == '1' for c in range(32)] for m in MIDS])
 SPE = np.array([json.loads((RESULTS / '15_dark_count_gain/summary.json').read_text())['planes'][f'MID{m}']['spe_amplitude_adc'] for m in MIDS])
-pmt = np.zeros(NEV, bool)
-for r in csv.DictReader(open(EVENT_CSV)):
-    pmt[int(r['event'])] = r['PMT_selected'] == '1'
-
-QS = np.zeros((NEV, 4, 32)); QN = {k: np.zeros((NEV, 4, 32)) for k in NOISE}; R = np.zeros(4)
-for i, m in enumerate(MIDS):
-    raw = np.concatenate([np.fromfile(f, 'u1').reshape(-1, 65536) for f in sorted((WAVE / f'Run_16240_Wave_MID_{m}').glob('*.dat'))])
-    a = raw[:, 64:].copy().view('<u2').reshape(-1, 1023, 32).transpose(0, 2, 1).astype(np.float64)
-    y = a[..., PED[0]:PED[1]].mean(-1)[..., None] - a
-    QS[:, i] = y[..., SIG[0]:SIG[1]].sum(-1)
-    for k, (lo, hi) in NOISE.items():
-        QN[k][:, i] = y[..., lo:hi].sum(-1)
-    peak = y[..., SIG[0]:SIG[1]].max(-1)
-    big = (QS[:, i] > 10 * PE[i]) & USE[i][None]
-    R[i] = np.median(QS[:, i][big] / peak[big])
-noise_pool = np.concatenate([QN[k][~(((QN[k] > 2 * PE[None, :, None]) & USE).any(2).sum(1) >= 2)] for k in NOISE])   # particles removed
+QS, pmt, R, noise_pool = load_data(USE)
 
 cm = list(csv.DictReader(open(CALIB / 'channel_map.csv')))
 rf = np.array([int(r['round_fibre_1_based']) for r in cm])
@@ -97,38 +77,7 @@ def order_checks(H, W):
 
 
 # ---------------- simulation side ----------------
-def daq_of_local(sim_plane, mirror):
-    if sim_plane < 2:
-        base = CMAP['round_daq_of_local']
-        return [base[31 - k] for k in range(32)] if mirror else list(base)
-    base = CMAP['square_daq_of_local']
-    return [base[28 - k] if k < 29 else base[k] for k in range(32)] if mirror else list(base)
-
-
-MAPS = {'direct': dict(sim_plane=(0, 1, 2, 3), mirror=(False, True, False, True)),
-        'swapped': dict(sim_plane=(1, 0, 3, 2), mirror=(False, True, False, True))}
-
-
-def load(campaign_list):
-    P, G = [], []
-    for c in campaign_list:
-        for job in sorted((REPO / 'runs' / c).glob('task_*')):
-            v = job / 'VALIDATION.json'
-            if not (v.exists() and json.loads(v.read_text()).get('status') == 'PASS'):
-                continue
-            with uproot.open(job / 'result.root') as f:
-                ch = f['channels'].arrays(['event', 'plane', 'local_channel', 'noiseless_adc', 'gain_adc_per_pe'], library='np')
-            o = np.lexsort((ch['local_channel'], ch['plane'], ch['event'])); n = len(o) // 128
-            P.append(ch['noiseless_adc'][o].reshape(n, 4, 32)); G.append(ch['gain_adc_per_pe'][o].reshape(n, 4, 32)[0])
-    return np.concatenate(P), np.mean(G, 0)
-
-
-def to_daq(Pl, Gl, mp):
-    Pd = np.zeros_like(Pl); Gd = np.ones((4, 32))
-    for i in range(4):
-        sp = mp['sim_plane'][i]; d = daq_of_local(sp, mp['mirror'][i])
-        Pd[:, i, d] = Pl[:, sp, :]; Gd[i, d] = Gl[sp, :]
-    return Pd, Gd
+MAPS = {'direct': dict(sim_plane=(0, 1, 2, 3), mirror=MAP['mirror']), 'swapped': MAP}
 
 
 def rates(h):
@@ -158,7 +107,7 @@ summary = dict(R_Q_over_peak=R.tolist(), spe_measured_adc=SPE.tolist(), K_noise_
                order_checks=dict(data=data_checks), sim={})
 rows = []
 for cname, clist in CAMPAIGNS.items():
-    Pl, Gl = load(clist)
+    Pl, Gl, _ = load_local(clist)
     summary['sim'][cname] = dict(events=len(Pl))
     for mname, mp in MAPS.items():
         Pd, Gd = to_daq(Pl, Gl, mp)

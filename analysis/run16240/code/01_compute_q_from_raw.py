@@ -17,7 +17,8 @@ Outputs (results/01_Q_from_raw):
 """
 import csv
 import numpy as np
-from config import WAVE, RUN, RESULTS, MIDS, NEV, PED, SIG, OFF, LEGACY_SIG, PE_LEGACY, NO_FIBRE
+from inputs import read_wave
+from config import RUN, RESULTS, MIDS, NEV, PED, SIG, OFF, LEGACY_SIG, PE_LEGACY, NO_FIBRE
 
 OUT = RESULTS / '01_Q_from_raw'
 OUT.mkdir(parents=True, exist_ok=True)
@@ -25,9 +26,7 @@ PREV = RUN / 'results/05_charge_threshold/gaussian_tail_threshold/waveform_decis
 
 
 def read_mid(m):
-    r = np.concatenate([np.fromfile(f, 'u1').reshape(-1, 65536)
-                        for f in sorted((WAVE / f'Run_16240_Wave_MID_{m}').glob('*.dat'))])
-    assert np.all(r[:, 18] == m) and np.array_equal(r[:, 7:11].copy().view('<u4').ravel(), np.arange(NEV))
+    r = read_wave(m)
     return r[:, 64:].copy().view('<u2').reshape(-1, 1023, 32).transpose(0, 2, 1).astype(np.float64)
 
 

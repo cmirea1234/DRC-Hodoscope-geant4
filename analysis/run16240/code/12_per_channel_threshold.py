@@ -12,7 +12,7 @@ Method:
   alternative (cross-check): 'endpoint' = largest noise Q of the cleaned pooled sample (where the measured noise ends)
   p (common to all channels) is chosen so the plane fake rate measured on a window NOT used for the
   threshold (3-fold: train on two windows, test on the third), mean of 4 planes, PMT 1,344 events = 2 %.
-  Signal Q = sum(pedestal - raw[260:400]) as before. Dead MID3 CH1/29 and no-fibre H2 CH7/15/20 excluded from planes.
+  Signal Q = sum(pedestal - raw[260:400]) as before. Dead MID3 CH1/21/22/23/29 and no-fibre H2 CH7/15/20 excluded from planes.
 
 Outputs (results/12_per_channel_threshold):
   channel_thresholds.csv   per channel: new threshold, old mu+6.65 sigma threshold, p.e., noise passes per window
@@ -24,7 +24,8 @@ import csv
 import json
 import math
 import numpy as np
-from config import WAVE, RESULTS, MIDS, NEV, PED, SIG, NO_FIBRE, EVENT_CSV, PE_PLANE
+from inputs import read_wave
+from config import RESULTS, MIDS, NEV, PED, SIG, NO_FIBRE, EVENT_CSV, CALIB, PE_PLANE
 
 OUT = RESULTS / '12_per_channel_threshold'
 OUT.mkdir(parents=True, exist_ok=True)
@@ -36,9 +37,7 @@ P_GRID = np.round(np.arange(0.0004, 0.00301, 0.0001), 6)
 
 
 def read_mid(m):
-    r = np.concatenate([np.fromfile(f, 'u1').reshape(-1, 65536)
-                        for f in sorted((WAVE / f'Run_16240_Wave_MID_{m}').glob('*.dat'))])
-    assert np.all(r[:, 18] == m) and np.array_equal(r[:, 7:11].copy().view('<u4').ravel(), np.arange(NEV))
+    r = read_wave(m)
     return r[:, 64:].copy().view('<u2').reshape(-1, 1023, 32).transpose(0, 2, 1).astype(np.float64)
 
 
@@ -57,7 +56,7 @@ use = np.ones((4, 32), bool)
 for i, m in enumerate(MIDS):
     use[i, list(NO_FIBRE.get(m, ())) + list(DEAD.get(m, ()))] = False
 old = np.zeros((4, 32))
-for r in csv.DictReader(open(RESULTS / '03_threshold_scan_and_final/final_channel_thresholds.csv')):
+for r in csv.DictReader(open(CALIB / 'thresholds_mu6.65sigma.csv')):
     old[MIDS.index(int(r['mid'])), int(r['channel'])] = float(r['threshold'])
 
 

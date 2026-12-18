@@ -1,9 +1,9 @@
 """Run one Run 16240 cosmic-muon job with the hodoscope-run16240 binary.
 
-Physics, geometry and cosmic source are those of macros/original.mac (same
-trigger/hodoscope spacing and offsets as Run 16240).  Overrides are limited to:
-  * DAQ-keyed Run 16240 noise and 80 ADC thresholds (data/run16240)
-  * pedestal/peak windows of the Run 16240 data analysis (150 / 281 samples)
+The default geometry and source come from macros/original.mac. For the
+paper geometry and unbiased source use the options in run16240_campaign.sub.
+The simulation's 150/281-sample settings are independent of the 140-sample
+data integration window used in the analysis.
 """
 import argparse
 import hashlib
@@ -91,6 +91,9 @@ if a.use_building:
 /hodo/concreteThickness {a.concrete_mm} mm
 '''
 verify()
+exe = a.binary.resolve()
+if not exe.is_file():
+    p.error(f'Run the smoke build first. Binary not found: {exe}')
 out = a.output.resolve()
 out.mkdir(parents=True, exist_ok=False)
 for name in ('SiPM_channel_gain_vs_bias.dat', *(f'single_pe_template_group{i}.csv' for i in range(1, 5))):
@@ -110,7 +113,6 @@ macro = (BASE/'macros/original.mac').read_text() + OVERRIDES + f'''
 /control/echo RUN16240_JOB_COMPLETE
 '''
 (out/'run.mac').write_text(macro)
-exe = a.binary.resolve()
 record = dict(model='run16240', seed=a.seed, target=a.target, status='RUNNING', root='result.root',
               source_model=a.source_model, source_half_mm=a.source_half_mm,
               use_building=a.use_building, world_galactic=a.world_galactic, straight_fanout=a.straight_fanout, fibre_shift_mm=a.fibre_shift_mm, trigger_extend_mm=a.trigger_extend_mm, concrete_mm_each=a.concrete_mm if a.use_building else None,

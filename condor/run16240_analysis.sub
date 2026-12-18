@@ -1,0 +1,16 @@
+# Submit from the repository root after mkdir -p runs/run16240_analysis.
+universe = vanilla
+initialdir = .
+executable = scripts/run16240_analysis.sh
+arguments = $(ClusterId) $(ProcId) $(OPTIONS:)
+should_transfer_files = NO
+getenv = RUN16240_DIR, RUN16240_WAVE, DRC_REPO, RUN16240_CAMPAIGNS, RUN16240_F_SUMMARY, RUN16240_RESULTS
+request_cpus = 1
+request_memory = 12 GB
+requirements = (OpSysAndVer == "AlmaLinux9") && (TARGET.FileSystemDomain == "knu.ac.kr")
+log = runs/run16240_analysis/analysis.$(ClusterId).log
+output = runs/run16240_analysis/analysis.$(ClusterId).$(ProcId).out
+error = runs/run16240_analysis/analysis.$(ClusterId).$(ProcId).err
+notification = Never
+on_exit_hold = (ExitBySignal == True) || (ExitCode != 0)
+queue 1

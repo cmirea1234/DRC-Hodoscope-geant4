@@ -15,6 +15,9 @@ from uproot.source.file import MemmapSource
 
 PLANE_MIDS = (3, 13, 5, 7)
 
+if not __debug__:
+    raise RuntimeError('ROOT validation requires assertions. Remove -O and PYTHONOPTIMIZE.')
+
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument('job', type=Path)
 p.add_argument('--channel-map', type=Path, required=True, help='RUN16240_CHANNEL_MAP.json of the build')
