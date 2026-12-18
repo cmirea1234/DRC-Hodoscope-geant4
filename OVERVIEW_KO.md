@@ -41,12 +41,13 @@ Run 16240 우주선 뮤온 데이터와 비교한 **최종 Geant4 시뮬레이�
 | `models/original/` | Geant4 모델 원본(고정, 직접 수정하지 않음) |
 | `scripts/build_run16240_source.py` | 원본 모델에 Run 16240 패치(채널 대응, 파이버 경로·길이, G4_Galactic, 직선 fan-out 등)를 적용해 빌드용 소스를 만든다. 옵션 기본값은 원래 형상 |
 | `scripts/run_run16240.py` | 작업 하나 실행(매크로 생성 → Geant4 실행 → 상태 기록). 형상 옵션은 아래 |
-| `scripts/run16240_smoke.sh`, `condor/run16240_smoke.sub` | 소스 생성 → 빌드 → 5트리거 회귀 실행 → 검증 (Condor) |
+| `scripts/run16240_smoke.sh`, `condor/run16240_smoke.sub` | 소스 생성 → 빌드 → H2 코어 경계 검사 → 5트리거 실행과 검증 (Condor) |
 | `scripts/run16240_task.sh`, `condor/run16240_campaign.sub` | 빌드된 바이너리로 캠페인 작업 실행 + 검증 (Condor) |
 | `scripts/validate_run16240_root.py`, `validate_root.py` | ROOT 출력 검증 |
 | `scripts/knu_geant4_build.sh`, `apply_geant4_patches.py`, `patches/`, `condor/knu_geant4_build.sub` | 패치한 Geant4 11.4.1 빌드 |
 | `data/runtime/`, `data/run16240/` | SiPM 이득·단일 p.e. 템플릿, Run 16240 채널 노이즈·문턱 |
 | `extensions/run16240/channel_map_source_20261112.csv` | 채널 대응 원본 시트 |
+| `extensions/run16240/Run16240CoreEntry.hh`, `tests/run16240_core_entry.cc` | H2 코어 진입점 재계산과 모서리 회귀 검사 |
 | `analysis/run16240/` | 분석 코드(히트 판정, 1 p.e., f, 시뮬레이션 비교)와 입력 표 |
 
 <a id="knu-condor"></a>
@@ -71,14 +72,20 @@ source scripts/knu_env.sh
 .venv/bin/python scripts/check_runtime.py --patch-record "$knu_g4/applied_patches.json"
 ```
 
-### 2. 실행 파일 빌드와 5트리거 검사
+### 2. 실행 파일 빌드와 경계·5트리거 검사
 
 ```bash
 mkdir -p runs/run16240_smoke
 condor_submit condor/run16240_smoke.sub
 ```
 
-`runs/run16240_smoke/job_*/workflow.log`에서 `RUN16240_SMOKE_PASS`를 확인한다. 이 작업이 `scripts/build_run16240_source.py`로 전용 소스를 만든 뒤 빌드한다. 루트의 `CMakeLists.txt`는 원본 모델용이다.
+`runs/run16240_smoke/job_*/workflow.log`에서 먼저 `RUN16240_CORE_ENTRY_PASS`, 마지막에 `RUN16240_SMOKE_PASS`를 확인한다. 이 작업이 `scripts/build_run16240_source.py`로 전용 소스를 만든 뒤 빌드한다. 루트의 `CMakeLists.txt`는 원본 모델용이다.
+
+#### H2 코어 모서리 검사
+
+기존 20 mm 캠페인의 작업 58(시드 `261958522`)에서 `H2XFanoutCoreSolid_28`의 삼각형 모서리 밖에 있는 점을 진입점으로 판정해 `GeomNav1001` 경고가 발생했다. 새 빌드는 양의 유한 진입 거리에서 교점이 `kOutside`일 때만 원래 면을 다시 검사한다. 문제 광선은 인접한 옆면으로 진입하며 거리는 약 0.01642084171 mm다. CTest는 이 광선과 모서리를 빗나가는 광선, 정상 입사를 검사한다.
+
+기존 Geant4 설치를 그대로 쓰고 위 절차로 **실행 파일을 다시 빌드**한다. 원본 형상, 50 pm 표면 허용오차와 경고에 대한 실패 기준은 유지한다. 재계산한 경우 `run.log`에 `RUN16240_CORE_ENTRY`가 남는다. 논문 재현에는 당시 검증을 통과한 99개 작업(4,950개 트리거)만 사용한다. 재실행은 별도 캠페인에 보관한다.
 
 ### 3. 최종 형상 캠페인
 

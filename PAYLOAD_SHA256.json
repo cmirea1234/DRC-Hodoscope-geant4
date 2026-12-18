@@ -11,6 +11,7 @@
   "data/runtime/single_pe_template_group2.csv": "96362502d58f343cc1e99dd71478883eef82bc14d100363bdedffec36da14419",
   "data/runtime/single_pe_template_group3.csv": "b641a970c2fd2349a436f62a39aac483af4765f7dddc9f34684a3086fb08b2b5",
   "data/runtime/single_pe_template_group4.csv": "fee6833031bb357fac45120a2db3d5509aff4b4fee5b9536e82a2815d72a179b",
+  "extensions/run16240/Run16240CoreEntry.hh": "60f69745ca75e1e2140590a9d1ce646035aa0e873a18cb8c829c0172abffde4e",
   "extensions/run16240/channel_map_source_20261112.csv": "3625a20bd3dfbf6af05a31ca7c583d4830c20fa8572aade10ea482fc0ffef8bf",
   "macros/original.mac": "8310aaf9d550ea5dbb984c5188810550c153f36fcdf37dcc980e9dbcb248aab6",
   "models/original/include/ActionInitialization.hh": "825b8e1691915fb340d07468ec51e588c45d171866be5b3ad6fc864bb9de69aa",
@@ -29,5 +30,6 @@
   "requirements-analysis-tested.txt": "d4856d13066abdcad6ca38eeddc99ea8b59d08f19480dd9119c01696cea77695",
   "requirements-analysis.txt": "13ece0b0c7f55e59c2cbfd2b0e8107a863c4f6eb6ae37aeea18f23f27d437af5",
   "scripts/validate_root.py": "f33a08d00678d8e0a400eb5367fd314df8c188af61b7ccec67c8ef91e506bbdc",
-  "scripts/verify_bundle.py": "d5a3a267ec6033c9e9668a85c159ff1f1bef929ede0063e81719be520d466531"
+  "scripts/verify_bundle.py": "d5a3a267ec6033c9e9668a85c159ff1f1bef929ede0063e81719be520d466531",
+  "tests/run16240_core_entry.cc": "dcc8af8d3cbf5cce4f4a6355f6cae36b291a7815061f5f2e62a9221adf248448"
 }

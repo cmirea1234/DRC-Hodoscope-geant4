@@ -16,6 +16,8 @@ What changes relative to models/original (and nothing else):
      (MID13/MID7 mirrored); the analysis applies it (analysis/run16240/code/simdata.py MAP).
      The Geant4 labels are kept so the frozen regression output stays identical.
      Calibration files are run16240_channel_noise.csv and run16240_thresholds.csv.
+  4. H2 square cores recheck contradictory positive entry distances against
+     the original mesh. The geometry and surface tolerance are unchanged.
 
 The internal 'local_channel' stays the fibre index.  The DAQ channel of any
 local channel is fanout_row*8+fanout_column (v21_geometry_map tree).
@@ -100,6 +102,18 @@ def main():
         path.write_text(new)
         patch.extend(difflib.unified_diff(old.splitlines(True), new.splitlines(True),
                      fromfile=str(path.relative_to(root)), tofile=str(path.relative_to(root))))
+
+    # Keep the frozen model and its zero-distance boundary handling intact.
+    include = root/'models/original/include'
+    helper_file = 'Run16240CoreEntry.hh'
+    save(include/helper_file, '', (BASE/'extensions/run16240'/helper_file).read_text())
+    core = include/'H2CoreBoundaryTessellatedSolid.hh'
+    old = core.read_text()
+    s = replace_once(old, '// Only resolves the Geant4 tessellated surface double-zero ambiguity.',
+                     '#include "Run16240CoreEntry.hh"')
+    s = replace_once(s, 'if(din!=0.)return din;',
+                     'if(din!=0.)return run16240::coreEntry(*this,p,v,din);')
+    save(core, old, s)
 
     # ---- DetectorConstruction.cc: sheet routing for H2 square planes ----
     dc = root/'models/original/src/DetectorConstruction.cc'
@@ -310,6 +324,7 @@ G4int DetectorConstruction::GetPlaneFanoutRow('''
       }''')
     save(ai, old, s)
 
+    shutil.copyfile(BASE/'tests/run16240_core_entry.cc', root/'run16240_core_entry.cc')
     (root/'CMakeLists.txt').write_text('''cmake_minimum_required(VERSION 3.16)
 project(HodoscopeRun16240 LANGUAGES CXX)
 find_package(Geant4 11.4.1 EXACT REQUIRED)
@@ -318,6 +333,14 @@ add_executable(hodoscope-run16240 models/original/src/main.cc models/original/sr
 target_include_directories(hodoscope-run16240 PRIVATE models/original/include)
 target_compile_features(hodoscope-run16240 PRIVATE cxx_std_17)
 target_link_libraries(hodoscope-run16240 PRIVATE ${Geant4_LIBRARIES})
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(run16240-core-entry-test run16240_core_entry.cc models/original/src/V21GeometryTolerance.cc)
+  target_include_directories(run16240-core-entry-test PRIVATE models/original/include)
+  target_compile_features(run16240-core-entry-test PRIVATE cxx_std_17)
+  target_link_libraries(run16240-core-entry-test PRIVATE ${Geant4_LIBRARIES})
+  add_test(NAME run16240_core_entry COMMAND run16240-core-entry-test)
+endif()
 ''')
     (root/'run16240.patch').write_text(''.join(patch))
     channel_map = dict(

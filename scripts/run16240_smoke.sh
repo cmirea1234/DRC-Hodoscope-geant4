@@ -17,6 +17,7 @@ cp "$_CONDOR_JOB_AD" "$attempt/job.ad"
 "$py" scripts/build_run16240_source.py --output "$attempt/src"
 cmake -S "$attempt/src" -B "$attempt/build" -DCMAKE_BUILD_TYPE=Release -DGeant4_DIR="$Geant4_DIR" > "$attempt/configure.log" 2>&1
 cmake --build "$attempt/build" -j 2 > "$attempt/build.log" 2>&1
+ctest --test-dir "$attempt/build" --output-on-failure --no-tests=error -V
 ldd "$attempt/build/hodoscope-run16240" > "$attempt/linkage.txt"
 if grep -q 'not found' "$attempt/linkage.txt"; then exit 91; fi
 sha256sum "$attempt/build/hodoscope-run16240" > "$attempt/binary_sha256.txt"

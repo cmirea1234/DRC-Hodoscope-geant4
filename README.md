@@ -27,8 +27,8 @@ ROOT 파일을 직접 읽을 때는 데이터 MID 3·13·5·7을 시뮬레이션
 |---|---|
 | `analysis/run16240/code/`, `calibration/` | 단계별 분석 코드와 저장소에 포함된 입력 표 |
 | `models/original/`, `macros/`, `patches/` | 원본 모델과 매크로, Geant4 11.4.1 패치 |
-| `data/`, `extensions/` | 실행용 보정 자료와 채널 배선 원본 |
+| `data/`, `extensions/` | 실행용 보정 자료, 채널 배선 원본과 H2 코어 경계 계산 |
 | `scripts/`, `condor/` | 소스 생성, 검증, KNU 제출 스크립트 |
-| `tests/` | 외부 데이터 없이 실행하는 회귀 검사 |
+| `tests/` | Python 기본 검사와 Geant4 빌드 시 실행하는 H2 코어 경계 검사 |
 
 원시 Wave, 시뮬레이션 ROOT, Geant4 소스 압축 파일은 별도 입력입니다. `build-knu/`, `runs/`, `analysis/run16240/results/`, `.venv/`는 로컬에서 생성되며 Git에서 제외됩니다. KNU 로그인 노드에서는 사전 검사만 하고 시뮬레이션과 본 분석은 Condor로 제출하세요.
